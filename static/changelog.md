@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.6
+
+- **Dig:** Refresh **Popular on the trail** bundled list (`updated` 2026-11-29, NYT Combined Print & E-Book Fiction week of 30 Nov 2025).
+
 ## 1.8.5
 
 - **Sniff:** **Notify rules** on bookmarks — optional **AND** / **OR** across scheduled bookmarks before **BookPup** Pack messages; works with **scheduled sniff digest** (`POST /api/search/schedule-combine`).

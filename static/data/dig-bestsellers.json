@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-25",
+  "updated": "2026-11-29",
   "attribution": "NYT Combined Print & E-Book Fiction (week of 30 Nov 2025) plus durable IRC sniff targets — curated for household Dig; edit static/data/dig-bestsellers.json before deploy.",
   "items": [
     {
@@ -43,29 +43,29 @@
       "sniff_query": "Harlan Coben Gone Before Goodbye"
     },
     {
+      "title": "The King's Ransom",
+      "authors": "Janet Evanovich",
+      "sniff_query": "Janet Evanovich Kings Ransom"
+    },
+    {
+      "title": "Brimstone",
+      "authors": "Callie Hart",
+      "sniff_query": "Callie Hart Brimstone"
+    },
+    {
+      "title": "The Intruder",
+      "authors": "Freida McFadden",
+      "sniff_query": "Freida McFadden Intruder"
+    },
+    {
+      "title": "The Proving Ground",
+      "authors": "Michael Connelly",
+      "sniff_query": "Michael Connelly Proving Ground"
+    },
+    {
       "title": "Project Hail Mary",
       "authors": "Andy Weir",
       "sniff_query": "Andy Weir Project Hail Mary"
-    },
-    {
-      "title": "Dune",
-      "authors": "Frank Herbert",
-      "sniff_query": "Frank Herbert Dune"
-    },
-    {
-      "title": "The Hobbit",
-      "authors": "J.R.R. Tolkien",
-      "sniff_query": "Tolkien Hobbit"
-    },
-    {
-      "title": "The Name of the Wind",
-      "authors": "Patrick Rothfuss",
-      "sniff_query": "Patrick Rothfuss Name Wind"
-    },
-    {
-      "title": "The Way of Kings",
-      "authors": "Brandon Sanderson",
-      "sniff_query": "Brandon Sanderson Way Kings"
     },
     {
       "title": "The Thursday Murder Club",
@@ -73,9 +73,9 @@
       "sniff_query": "Richard Osman Thursday Murder"
     },
     {
-      "title": "Piranesi",
-      "authors": "Susanna Clarke",
-      "sniff_query": "Susanna Clarke Piranesi"
+      "title": "Fourth Wing",
+      "authors": "Rebecca Yarros",
+      "sniff_query": "Rebecca Yarros Fourth Wing"
     }
   ]
 }
