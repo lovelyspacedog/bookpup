@@ -87,7 +87,9 @@ def _from_google_volume(vol: dict) -> dict | None:
     }
 
 
-def _search_google(title: str | None, authors: str | None, isbn: str | None) -> list[dict]:
+def _search_google(
+    title: str | None, authors: str | None, isbn: str | None, *, timeout: float = 25.0
+) -> list[dict]:
     q = _google_query(title, authors, isbn)
     if not q:
         return []
@@ -95,7 +97,7 @@ def _search_google(title: str | None, authors: str | None, isbn: str | None) -> 
         {"q": q, "maxResults": 15, "printType": "books"}
     )
     try:
-        data = _http_json(url)
+        data = _http_json(url, timeout=timeout)
     except (OSError, json.JSONDecodeError, ValueError):
         return []
     items = data.get("items") or []
@@ -107,7 +109,9 @@ def _search_google(title: str | None, authors: str | None, isbn: str | None) -> 
     return out
 
 
-def _search_openlibrary(title: str | None, authors: str | None, isbn: str | None) -> list[dict]:
+def _search_openlibrary(
+    title: str | None, authors: str | None, isbn: str | None, *, timeout: float = 25.0
+) -> list[dict]:
     params: dict[str, str] = {"limit": "15"}
     if isbn:
         params["isbn"] = isbn
@@ -120,7 +124,7 @@ def _search_openlibrary(title: str | None, authors: str | None, isbn: str | None
         return []
     url = "https://openlibrary.org/search.json?" + urllib.parse.urlencode(params)
     try:
-        data = _http_json(url)
+        data = _http_json(url, timeout=timeout)
     except (OSError, json.JSONDecodeError, ValueError):
         return []
     out: list[dict] = []
@@ -181,7 +185,7 @@ def _ol_description_value(raw: Any) -> str:
     return ""
 
 
-def _ol_work_blurb(work_key: str) -> str:
+def _ol_work_blurb(work_key: str, *, http_timeout: float = 25.0) -> str:
     key = work_key.strip()
     if not key.startswith("/"):
         key = "/" + key
@@ -189,7 +193,7 @@ def _ol_work_blurb(work_key: str) -> str:
         return ""
     url = "https://openlibrary.org" + key + ".json"
     try:
-        data = _http_json(url, timeout=20.0)
+        data = _http_json(url, timeout=http_timeout)
     except (OSError, json.JSONDecodeError, ValueError, TypeError):
         return ""
     if not isinstance(data, dict):
@@ -207,16 +211,21 @@ def _first_sentence_blurb(doc: dict) -> str:
     return ""
 
 
+DIG_BLURB_HTTP_TIMEOUT = 8.0
+
+
 def fetch_book_blurb(
     title: str | None,
     authors: str | None = None,
     isbn: str | None = None,
+    *,
+    http_timeout: float = DIG_BLURB_HTTP_TIMEOUT,
 ) -> str:
     """Short description for Dig cards; empty string on failure."""
     title = (title or "").strip() or None
     authors = (authors or "").strip() or None
     isbn_n = _norm_isbn(isbn)
-    for row in _search_google(title, authors, isbn_n):
+    for row in _search_google(title, authors, isbn_n, timeout=http_timeout):
         hit = normalize_blurb(str(row.get("comments") or ""), max_len=2000)
         if hit:
             return hit
@@ -232,7 +241,7 @@ def fetch_book_blurb(
         return ""
     url = "https://openlibrary.org/search.json?" + urllib.parse.urlencode(params)
     try:
-        data = _http_json(url, timeout=20.0)
+        data = _http_json(url, timeout=http_timeout)
     except (OSError, json.JSONDecodeError, ValueError):
         return ""
     if not isinstance(data, dict):
@@ -242,7 +251,7 @@ def fetch_book_blurb(
             continue
         work_key = str(doc.get("key") or "").strip()
         if work_key.startswith("/works/"):
-            blurb = _ol_work_blurb(work_key)
+            blurb = _ol_work_blurb(work_key, http_timeout=http_timeout)
             if blurb:
                 return normalize_blurb(blurb, max_len=2000)
         sent = _first_sentence_blurb(doc)

@@ -35,6 +35,7 @@ OL_COVER_CACHE_PATH = CACHE_DIR / "ol_covers.json"
 OL_BLURB_CACHE_PATH = CACHE_DIR / "ol_blurbs.json"
 MAX_NEW_COVER_LOOKUPS = 10
 MAX_NEW_BLURB_LOOKUPS = 10
+MAX_NEW_BLURB_LOOKUPS_ONLINE = 3
 OL_PICKS_CACHE_VERSION = 2
 
 
@@ -150,6 +151,7 @@ def _attach_pick_blurbs(
     raw_rows: list[dict] | None = None,
     *,
     max_lookups: int = MAX_NEW_BLURB_LOOKUPS,
+    allow_network: bool = True,
 ) -> None:
     cache = _read_ol_blurb_cache()
     dirty = False
@@ -172,7 +174,7 @@ def _attach_pick_blurbs(
             if hit:
                 item["description"] = hit
             continue
-        if lookups >= max_lookups:
+        if not allow_network or lookups >= max_lookups:
             continue
         lookups += 1
         blurb = fetch_book_blurb(
@@ -447,7 +449,7 @@ def bestseller_picks(owned: list[str]) -> tuple[list[dict], dict[str, str]]:
         )
         raws.append(row)
     _attach_bestseller_covers(items, raws)
-    _attach_pick_blurbs(items, raws)
+    _attach_pick_blurbs(items, raws, allow_network=False)
     return items, meta
 
 
@@ -542,7 +544,7 @@ def openlibrary_picks(
         )
 
     if items:
-        _attach_pick_blurbs(items)
+        _attach_pick_blurbs(items, allow_network=True, max_lookups=MAX_NEW_BLURB_LOOKUPS_ONLINE)
         _write_ol_cache(username, items)
     elif not warnings:
         warnings.append("openlibrary_empty")

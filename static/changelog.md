@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.8
+
+- **Fix:** **Dig** tab no longer hangs on **Digging up ideas…** — popular-list blurbs use server cache only on each load; along-the-trail blurb fetches are capped when the Open Library pick list is first built.
+
 ## 1.8.7
 
 - **Dig:** **Along the trail** and **Popular on the trail** show book descriptions (Google Books / Open Library, cached on the server). Tap **More** on a card to read the full blurb.
