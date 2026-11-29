@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.11
+
+- **Dig:** **More** on a pick opens the full description in a dialog instead of expanding the card.
+
 ## 1.8.10
 
 - **Dig:** **Popular on the trail** ships blurbs in bundled `dig-bestsellers.json` (15/15 on current list) and fills gaps when Expedition uses `dig-bestsellers-live.json`.

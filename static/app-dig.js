@@ -4,6 +4,7 @@
   const root = document.getElementById("dig-sections");
   const msgEl = document.getElementById("dig-msg");
   let loaded = false;
+  let digBlurbSniffQuery = "";
 
   function setMsg(text, kind) {
     if (!msgEl) return;
@@ -27,7 +28,35 @@
     return "";
   }
 
-  const BLURB_MORE_MIN_CHARS = 220;
+  const blurbModal = () => document.getElementById("dig-blurb-modal");
+  const blurbTitle = () => document.getElementById("dig-blurb-modal-title");
+  const blurbAuthors = () => document.getElementById("dig-blurb-modal-authors");
+  const blurbText = () => document.getElementById("dig-blurb-modal-text");
+
+  function closeDigBlurbModal() {
+    blurbModal()?.classList.add("hidden");
+    digBlurbSniffQuery = "";
+  }
+
+  function openDigBlurbModal(item) {
+    const modal = blurbModal();
+    const titleEl = blurbTitle();
+    const authorsEl = blurbAuthors();
+    const textEl = blurbText();
+    if (!modal || !titleEl || !textEl) return;
+    const title = String(item.title || "").trim() || "Pick";
+    const authors = String(item.authors || "").trim();
+    const desc = String(item.description || "").trim();
+    titleEl.textContent = title;
+    if (authorsEl) {
+      authorsEl.textContent = authors;
+      authorsEl.classList.toggle("hidden", !authors);
+    }
+    textEl.textContent = desc || "No description yet.";
+    digBlurbSniffQuery = item.sniff_query || item.title || "";
+    modal.classList.remove("hidden");
+    document.getElementById("dig-blurb-modal-close")?.focus();
+  }
 
   function renderRow(item) {
     const card = document.createElement("article");
@@ -63,26 +92,13 @@
       badge +
       "</div></div>" +
       '<button type="button" class="bp-btn bp-dig-sniff">Sniff this</button>';
-    if (descRaw.length > BLURB_MORE_MIN_CHARS) {
+    if (descRaw) {
       const more = document.createElement("button");
       more.type = "button";
       more.className = "bp-dig-card__blurb-more";
-      more.setAttribute("aria-expanded", "false");
       more.textContent = "More";
-      more.addEventListener("click", () => {
-        const blurb = card.querySelector(".bp-dig-card__blurb");
-        if (!blurb) return;
-        const collapsed = blurb.hasAttribute("data-collapsed");
-        if (collapsed) {
-          blurb.removeAttribute("data-collapsed");
-          more.textContent = "Less";
-          more.setAttribute("aria-expanded", "true");
-        } else {
-          blurb.setAttribute("data-collapsed", "1");
-          more.textContent = "More";
-          more.setAttribute("aria-expanded", "false");
-        }
-      });
+      more.setAttribute("aria-haspopup", "dialog");
+      more.addEventListener("click", () => openDigBlurbModal(item));
       const main = card.querySelector(".bp-dig-card__main");
       if (main) main.appendChild(more);
     }
@@ -143,5 +159,21 @@
     }
   }
 
+  document.getElementById("dig-blurb-modal-close")?.addEventListener("click", closeDigBlurbModal);
+  document.getElementById("dig-blurb-modal")?.addEventListener("click", (ev) => {
+    if (ev.target === ev.currentTarget) closeDigBlurbModal();
+  });
+  document.getElementById("dig-blurb-modal-sniff")?.addEventListener("click", () => {
+    const q = digBlurbSniffQuery;
+    closeDigBlurbModal();
+    if (q) BP.sniffWithQuery?.(q);
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape") return;
+    const modal = blurbModal();
+    if (modal && !modal.classList.contains("hidden")) closeDigBlurbModal();
+  });
+
   BP.loadDigPicks = loadDigPicks;
+  BP.closeDigBlurbModal = closeDigBlurbModal;
 })(window.BookPup);

@@ -42,7 +42,7 @@ You can sniff many times, fetch several books, then catalog when you are ready. 
 - **From your kennel** — more by authors, tags, and series you already tagged.
 - **Along the trail** — related titles from Open Library (needs the server online); short descriptions when available.
 - **Popular on the trail** — bundled list plus optional auto-refresh: set `dig_bestsellers_url` in server config to an HTTPS JSON feed (same shape as `static/data/dig-bestsellers.json`).
-- Long descriptions start collapsed — tap **More** on a card to expand, **Less** to collapse.
+- Short descriptions show on the card; tap **More** to open the full blurb in a dialog (with **Sniff this** there too).
 - Each row has **Sniff this** — jumps to **Sniff** and runs that query. **In kennel** means you already have a close match catalogued.
 
 ## Page 5 — Fetch a book
