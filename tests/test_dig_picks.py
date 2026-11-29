@@ -45,6 +45,20 @@ class DigPicksCatalogTest(unittest.TestCase):
 
 
 class DigBestsellersTest(unittest.TestCase):
+    def test_merge_bundled_descriptions(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundled = Path(tmp) / "bundled.json"
+            bundled.write_text(
+                json.dumps(
+                    {"items": [{"title": "Alpha", "description": "Bundled blurb"}]}
+                ),
+                encoding="utf-8",
+            )
+            live = {"items": [{"title": "Alpha", "authors": "A"}]}
+            dig_picks.BESTSELLERS_PATH = bundled
+            dig_picks._merge_bundled_descriptions(live)
+            self.assertEqual(live["items"][0]["description"], "Bundled blurb")
+
     def test_bestseller_load_shape(self) -> None:
         items, meta = dig_picks.bestseller_picks([])
         self.assertGreaterEqual(len(items), 1)

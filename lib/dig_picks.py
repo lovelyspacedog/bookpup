@@ -408,6 +408,35 @@ def _bestsellers_source_path() -> Path:
     return BESTSELLERS_PATH
 
 
+def _merge_bundled_descriptions(data: dict[str, Any]) -> None:
+    """Fill missing descriptions on live bestseller feed from shipped JSON."""
+    if not BESTSELLERS_PATH.is_file():
+        return
+    try:
+        bundled = json.loads(BESTSELLERS_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return
+    by_title: dict[str, str] = {}
+    for row in bundled.get("items") or []:
+        if not isinstance(row, dict):
+            continue
+        title = str(row.get("title") or "").strip()
+        desc = str(row.get("description") or "").strip()
+        if title and desc:
+            by_title[title] = desc
+    if not by_title:
+        return
+    for row in data.get("items") or []:
+        if not isinstance(row, dict):
+            continue
+        if str(row.get("description") or "").strip():
+            continue
+        title = str(row.get("title") or "").strip()
+        hit = by_title.get(title)
+        if hit:
+            row["description"] = hit
+
+
 def _load_bestsellers_file() -> dict[str, Any]:
     global _bestsellers_mtime, _bestsellers_data
     path = _bestsellers_source_path()
@@ -419,6 +448,7 @@ def _load_bestsellers_file() -> dict[str, Any]:
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         data = {"items": []}
+    _merge_bundled_descriptions(data)
     _bestsellers_data = data
     _bestsellers_mtime = mtime
     return data

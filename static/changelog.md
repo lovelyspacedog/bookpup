@@ -1,5 +1,10 @@
 # BookPup changelog
 
+## 1.8.10
+
+- **Dig:** **Popular on the trail** ships blurbs in bundled `dig-bestsellers.json` (15/15 on current list) and fills gaps when Expedition uses `dig-bestsellers-live.json`.
+- **Dig:** Operator script `scripts/enrich_dig_bestsellers.py` refreshes bundled descriptions offline.
+
 ## 1.8.9
 
 - **Fix:** **Dig** loads reliably — `/api/dig-picks` no longer blocks on live cover/blurb fetches; Open Library author picks use shorter search timeouts. Dig shows an error if the request exceeds 45 seconds instead of spinning forever.
