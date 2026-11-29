@@ -1,5 +1,10 @@
 # BookPup changelog
 
+## 1.8.7
+
+- **Dig:** **Along the trail** and **Popular on the trail** show book descriptions (Google Books / Open Library, cached on the server). Tap **More** on a card to read the full blurb.
+- **Dig:** Custom `dig_bestsellers_url` JSON feeds may include optional `description` on each item.
+
 ## 1.8.6
 
 - **Dig:** Refresh **Popular on the trail** bundled list (`updated` 2026-11-29, NYT Combined Print & E-Book Fiction week of 30 Nov 2025).

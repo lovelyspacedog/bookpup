@@ -1,12 +1,15 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from lib import dig_picks
+from lib.metadata_search import normalize_blurb
 
 
 class DigPicksCatalogTest(unittest.TestCase):
@@ -48,6 +51,55 @@ class DigBestsellersTest(unittest.TestCase):
         self.assertIn("updated", meta)
         self.assertEqual(items[0]["source"], "bestseller")
 
+    def test_bestseller_preset_description(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "dig-bestsellers.json"
+            path.write_text(
+                json.dumps(
+                    {
+                        "updated": "2026-01-01",
+                        "items": [
+                            {
+                                "title": "Preset Title",
+                                "authors": "Ann Author",
+                                "description": "Bundled blurb here.",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            dig_picks.BESTSELLERS_PATH = path
+            dig_picks.LIVE_BESTSELLERS_PATH = Path(tmp) / "nope.json"
+            dig_picks.invalidate_bestsellers_cache()
+            items, _ = dig_picks.bestseller_picks([])
+            self.assertEqual(items[0].get("description"), "Bundled blurb here.")
+
+    def test_attach_blurb_cache_and_cap(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            dig_picks.CACHE_DIR = Path(tmp)
+            dig_picks.OL_BLURB_CACHE_PATH = Path(tmp) / "ol_blurbs.json"
+            items = [
+                {"title": "One", "authors": "A"},
+                {"title": "Two", "authors": "B"},
+            ]
+            calls = {"n": 0}
+
+            def fake_blurb(title, authors=None, isbn=None):
+                calls["n"] += 1
+                return f"About {title}"
+
+            with mock.patch.object(dig_picks, "fetch_book_blurb", side_effect=fake_blurb):
+                dig_picks._attach_pick_blurbs(items, max_lookups=1)
+            self.assertEqual(items[0].get("description"), "About One")
+            self.assertNotIn("description", items[1])
+            self.assertEqual(calls["n"], 1)
+            items[1].pop("description", None)
+            with mock.patch.object(dig_picks, "fetch_book_blurb", side_effect=fake_blurb):
+                dig_picks._attach_pick_blurbs(items, max_lookups=1)
+            self.assertEqual(items[1].get("description"), "About Two")
+            self.assertEqual(calls["n"], 2)
+
 
 class DigOpenLibraryTest(unittest.TestCase):
     def test_ol_mock_and_cache(self) -> None:
@@ -85,6 +137,22 @@ class DigOpenLibraryTest(unittest.TestCase):
             )
             self.assertEqual(len(items2), 1)
             self.assertEqual(calls["n"], 0)
+
+    def test_ol_cache_version_bump(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            dig_picks.CACHE_DIR = Path(tmp)
+            path = dig_picks._cache_path("pup1")
+            path.write_text(
+                json.dumps({"cached_at": 9_999_999_999, "cache_version": 1, "items": []}),
+                encoding="utf-8",
+            )
+            self.assertIsNone(dig_picks._read_ol_cache("pup1"))
+
+
+class MetadataBlurbTest(unittest.TestCase):
+    def test_normalize_strips_html(self) -> None:
+        text = normalize_blurb("<p>Hello <b>world</b>.</p>")
+        self.assertEqual(text, "Hello world.")
 
 
 if __name__ == "__main__":

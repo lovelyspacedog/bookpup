@@ -42,6 +42,11 @@ def validate_bestsellers_payload(data: Any) -> dict[str, Any]:
         cover = str(raw.get("cover_url") or "").strip()
         if cover.startswith("https://"):
             row["cover_url"] = cover
+        desc = str(raw.get("description") or "").strip()
+        if desc:
+            if len(desc) > 2000:
+                desc = desc[:1997] + "..."
+            row["description"] = desc
         items.append(row)
         if len(items) >= MAX_ITEMS:
             break
@@ -130,6 +135,7 @@ def fetch_and_store_bestsellers(url: str | None = None) -> dict[str, Any]:
     from . import dig_picks
 
     dig_picks.enrich_bestseller_json_items(payload["items"], max_lookups=60)
+    dig_picks.enrich_bestseller_descriptions(payload["items"], max_lookups=60)
     payload["refreshed_at"] = time.strftime("%Y-%m-%d", time.gmtime())
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     atomic_write_json(LIVE_BESTSELLERS_PATH, payload, mode=0o600)

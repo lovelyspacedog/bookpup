@@ -27,6 +27,8 @@
     return "";
   }
 
+  const BLURB_MORE_MIN_CHARS = 220;
+
   function renderRow(item) {
     const card = document.createElement("article");
     card.className = "bp-card bp-dig-card";
@@ -43,6 +45,10 @@
         BP.escapeHtml(item.cover_url) +
         '" alt="" loading="lazy" decoding="async" />'
       : "";
+    const descRaw = String(item.description || "").trim();
+    const blurbBlock = descRaw
+      ? '<p class="bp-dig-card__blurb muted" data-collapsed="1">' + BP.escapeHtml(descRaw) + "</p>"
+      : "";
     const q = item.sniff_query || item.title || "";
     card.innerHTML =
       '<div class="bp-dig-card__row">' +
@@ -52,10 +58,34 @@
       title +
       "</h3>" +
       authors +
+      blurbBlock +
       reason +
       badge +
       "</div></div>" +
       '<button type="button" class="bp-btn bp-dig-sniff">Sniff this</button>';
+    if (descRaw.length > BLURB_MORE_MIN_CHARS) {
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "bp-dig-card__blurb-more";
+      more.setAttribute("aria-expanded", "false");
+      more.textContent = "More";
+      more.addEventListener("click", () => {
+        const blurb = card.querySelector(".bp-dig-card__blurb");
+        if (!blurb) return;
+        const collapsed = blurb.hasAttribute("data-collapsed");
+        if (collapsed) {
+          blurb.removeAttribute("data-collapsed");
+          more.textContent = "Less";
+          more.setAttribute("aria-expanded", "true");
+        } else {
+          blurb.setAttribute("data-collapsed", "1");
+          more.textContent = "More";
+          more.setAttribute("aria-expanded", "false");
+        }
+      });
+      const main = card.querySelector(".bp-dig-card__main");
+      if (main) main.appendChild(more);
+    }
     card.querySelector(".bp-dig-sniff")?.addEventListener("click", () => {
       BP.sniffWithQuery?.(q);
     });

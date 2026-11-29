@@ -1245,9 +1245,35 @@ td {
 }
 
 .bp-dig-card__authors,
-.bp-dig-card__reason {
+.bp-dig-card__reason,
+.bp-dig-card__blurb {
   margin: 0.15rem 0 0;
   font-size: 0.88rem;
+}
+
+.bp-dig-card__blurb[data-collapsed] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.bp-dig-card__blurb-more {
+  display: inline-block;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent, #c9a227);
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.bp-dig-card__blurb-more:hover,
+.bp-dig-card__blurb-more:focus-visible {
+  opacity: 0.9;
 }
 
 .bp-dig-badge {

@@ -13,7 +13,7 @@ from typing import Any
 from .core import CONFIG_DIR
 from .dig_bestsellers_refresh import LIVE_BESTSELLERS_PATH
 from .library import is_registered, list_registered_items
-from .metadata_search import _dedupe_key, _search_openlibrary
+from .metadata_search import _dedupe_key, _search_openlibrary, fetch_book_blurb, normalize_blurb
 from .routes import static_files
 from .title_match import titles_likely_same
 
@@ -32,7 +32,10 @@ _bestsellers_data: dict[str, Any] | None = None
 OlSearchFn = Callable[[str | None, str | None, str | None], list[dict]]
 
 OL_COVER_CACHE_PATH = CACHE_DIR / "ol_covers.json"
+OL_BLURB_CACHE_PATH = CACHE_DIR / "ol_blurbs.json"
 MAX_NEW_COVER_LOOKUPS = 10
+MAX_NEW_BLURB_LOOKUPS = 10
+OL_PICKS_CACHE_VERSION = 2
 
 
 def _now_iso() -> str:
@@ -127,6 +130,64 @@ def _write_ol_cover_cache(cache: dict[str, str]) -> None:
     OL_COVER_CACHE_PATH.write_text(json.dumps(cache, indent=2) + "\n", encoding="utf-8")
 
 
+def _read_ol_blurb_cache() -> dict[str, str]:
+    if not OL_BLURB_CACHE_PATH.is_file():
+        return {}
+    try:
+        data = json.loads(OL_BLURB_CACHE_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _write_ol_blurb_cache(cache: dict[str, str]) -> None:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    OL_BLURB_CACHE_PATH.write_text(json.dumps(cache, indent=2) + "\n", encoding="utf-8")
+
+
+def _attach_pick_blurbs(
+    items: list[dict],
+    raw_rows: list[dict] | None = None,
+    *,
+    max_lookups: int = MAX_NEW_BLURB_LOOKUPS,
+) -> None:
+    cache = _read_ol_blurb_cache()
+    dirty = False
+    lookups = 0
+    for idx, item in enumerate(items):
+        if str(item.get("description") or "").strip():
+            continue
+        raw: dict = {}
+        if raw_rows is not None and idx < len(raw_rows) and isinstance(raw_rows[idx], dict):
+            raw = raw_rows[idx]
+        preset = str(raw.get("description") or "").strip()
+        if preset:
+            item["description"] = normalize_blurb(preset, max_len=2000)
+            continue
+        key = _dedupe_key(
+            {"title": str(item.get("title") or ""), "authors": item.get("authors"), "isbn": ""}
+        )
+        if key in cache:
+            hit = str(cache.get(key) or "").strip()
+            if hit:
+                item["description"] = hit
+            continue
+        if lookups >= max_lookups:
+            continue
+        lookups += 1
+        blurb = fetch_book_blurb(
+            str(item.get("title") or ""),
+            str(item.get("authors") or "") or None,
+        )
+        blurb = normalize_blurb(blurb, max_len=2000) if blurb else ""
+        cache[key] = blurb
+        dirty = True
+        if blurb:
+            item["description"] = blurb
+    if dirty:
+        _write_ol_blurb_cache(cache)
+
+
 def _ol_cover_for_title(title: str, authors: str, cache: dict[str, str]) -> tuple[str | None, bool]:
     """Return (cover_url, cache_dirty)."""
     key = _dedupe_key({"title": title, "authors": authors, "isbn": ""})
@@ -157,6 +218,23 @@ def enrich_bestseller_json_items(rows: list[dict], *, max_lookups: int = MAX_NEW
         url = stub.get("cover_url")
         if url:
             row["cover_url"] = url
+
+
+def enrich_bestseller_descriptions(rows: list[dict], *, max_lookups: int = 60) -> None:
+    """Fill description on bestseller JSON rows (refresh or bundled file)."""
+    stub_items = [
+        {
+            "title": str(r.get("title") or ""),
+            "authors": str(r.get("authors") or ""),
+            "description": str(r.get("description") or "").strip() or None,
+        }
+        for r in rows
+    ]
+    _attach_pick_blurbs(stub_items, rows, max_lookups=max_lookups)
+    for row, stub in zip(rows, stub_items, strict=False):
+        desc = stub.get("description")
+        if desc:
+            row["description"] = desc
 
 
 def _attach_bestseller_covers(
@@ -205,9 +283,10 @@ def _pick_item(
     source: str,
     owned: list[str],
     cover_url: str | None = None,
+    description: str | None = None,
 ) -> dict[str, Any]:
     sq = (sniff_query or title).strip()
-    return {
+    row: dict[str, Any] = {
         "title": title.strip(),
         "authors": (authors or "").strip(),
         "sniff_query": sq,
@@ -216,6 +295,10 @@ def _pick_item(
         "in_kennel": in_kennel(title, owned),
         "cover_url": cover_url or None,
     }
+    desc = (description or "").strip()
+    if desc:
+        row["description"] = desc
+    return row
 
 
 def catalog_picks(registered: list[dict]) -> tuple[list[dict], list[str]]:
@@ -347,6 +430,9 @@ def bestseller_picks(owned: list[str]) -> tuple[list[dict], dict[str, str]]:
         authors = str(row.get("authors") or "").strip()
         sniff = str(row.get("sniff_query") or "").strip() or f"{authors} {title}".strip()
         preset_cover = str(row.get("cover_url") or "").strip() or None
+        preset_desc = str(row.get("description") or "").strip() or None
+        if preset_desc:
+            preset_desc = normalize_blurb(preset_desc, max_len=2000) or None
         items.append(
             _pick_item(
                 title=title,
@@ -356,10 +442,12 @@ def bestseller_picks(owned: list[str]) -> tuple[list[dict], dict[str, str]]:
                 source="bestseller",
                 owned=owned,
                 cover_url=preset_cover,
+                description=preset_desc,
             )
         )
         raws.append(row)
     _attach_bestseller_covers(items, raws)
+    _attach_pick_blurbs(items, raws)
     return items, meta
 
 
@@ -379,12 +467,18 @@ def _read_ol_cache(username: str) -> dict[str, Any] | None:
     ts = float(data.get("cached_at") or 0)
     if time.time() - ts > CACHE_TTL_SECONDS:
         return None
+    if int(data.get("cache_version") or 0) < OL_PICKS_CACHE_VERSION:
+        return None
     return data
 
 
 def _write_ol_cache(username: str, items: list[dict]) -> None:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    payload = {"cached_at": time.time(), "items": items}
+    payload = {
+        "cached_at": time.time(),
+        "cache_version": OL_PICKS_CACHE_VERSION,
+        "items": items,
+    }
     path = _cache_path(username)
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
@@ -448,6 +542,7 @@ def openlibrary_picks(
         )
 
     if items:
+        _attach_pick_blurbs(items)
         _write_ol_cache(username, items)
     elif not warnings:
         warnings.append("openlibrary_empty")

@@ -20,6 +20,19 @@ class DigBestsellersValidateTest(unittest.TestCase):
         self.assertEqual(len(data["items"]), 1)
         self.assertEqual(data["items"][0]["title"], "A Book")
 
+    def test_validate_optional_description(self) -> None:
+        data = dig_bestsellers_refresh.validate_bestsellers_payload(
+            {
+                "items": [
+                    {
+                        "title": "A Book",
+                        "description": "  A short blurb. ",
+                    }
+                ]
+            }
+        )
+        self.assertEqual(data["items"][0]["description"], "A short blurb.")
+
     def test_validate_rejects_empty(self) -> None:
         with self.assertRaises(ValueError):
             dig_bestsellers_refresh.validate_bestsellers_payload({"items": []})

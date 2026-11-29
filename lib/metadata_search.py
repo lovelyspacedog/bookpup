@@ -12,6 +12,7 @@ from .core import user_agent
 from .covers import COVER_MAX_BYTES
 
 ISBN_RE = re.compile(r"[^0-9Xx]")
+HTML_TAG_RE = re.compile(r"<[^>]+>")
 
 
 def _norm_isbn(raw: str | None) -> str | None:
@@ -158,6 +159,96 @@ def _search_openlibrary(title: str | None, authors: str | None, isbn: str | None
             }
         )
     return out
+
+
+def normalize_blurb(text: str, max_len: int = 600) -> str:
+    raw = str(text or "").strip()
+    if not raw:
+        return ""
+    plain = HTML_TAG_RE.sub(" ", raw)
+    plain = re.sub(r"\s+", " ", plain)
+    plain = re.sub(r"\s+([.,!?;:])", r"\1", plain).strip()
+    if len(plain) > max_len:
+        plain = plain[: max_len - 3].rstrip() + "..."
+    return plain
+
+
+def _ol_description_value(raw: Any) -> str:
+    if isinstance(raw, str):
+        return raw.strip()
+    if isinstance(raw, dict):
+        return str(raw.get("value") or "").strip()
+    return ""
+
+
+def _ol_work_blurb(work_key: str) -> str:
+    key = work_key.strip()
+    if not key.startswith("/"):
+        key = "/" + key
+    if not key.startswith("/works/"):
+        return ""
+    url = "https://openlibrary.org" + key + ".json"
+    try:
+        data = _http_json(url, timeout=20.0)
+    except (OSError, json.JSONDecodeError, ValueError, TypeError):
+        return ""
+    if not isinstance(data, dict):
+        return ""
+    return _ol_description_value(data.get("description"))
+
+
+def _first_sentence_blurb(doc: dict) -> str:
+    fs = doc.get("first_sentence")
+    if isinstance(fs, list):
+        parts = [str(x).strip() for x in fs if str(x).strip()]
+        return " ".join(parts).strip()
+    if isinstance(fs, str):
+        return fs.strip()
+    return ""
+
+
+def fetch_book_blurb(
+    title: str | None,
+    authors: str | None = None,
+    isbn: str | None = None,
+) -> str:
+    """Short description for Dig cards; empty string on failure."""
+    title = (title or "").strip() or None
+    authors = (authors or "").strip() or None
+    isbn_n = _norm_isbn(isbn)
+    for row in _search_google(title, authors, isbn_n):
+        hit = normalize_blurb(str(row.get("comments") or ""), max_len=2000)
+        if hit:
+            return hit
+    params: dict[str, str] = {"limit": "5"}
+    if isbn_n:
+        params["isbn"] = isbn_n
+    else:
+        if title:
+            params["title"] = title
+        if authors:
+            params["author"] = authors.split("&")[0].split(",")[0].strip()
+    if len(params) <= 1 and not isbn_n:
+        return ""
+    url = "https://openlibrary.org/search.json?" + urllib.parse.urlencode(params)
+    try:
+        data = _http_json(url, timeout=20.0)
+    except (OSError, json.JSONDecodeError, ValueError):
+        return ""
+    if not isinstance(data, dict):
+        return ""
+    for doc in data.get("docs") or []:
+        if not isinstance(doc, dict):
+            continue
+        work_key = str(doc.get("key") or "").strip()
+        if work_key.startswith("/works/"):
+            blurb = _ol_work_blurb(work_key)
+            if blurb:
+                return normalize_blurb(blurb, max_len=2000)
+        sent = _first_sentence_blurb(doc)
+        if sent:
+            return normalize_blurb(sent, max_len=2000)
+    return ""
 
 
 def _dedupe_key(row: dict) -> str:
