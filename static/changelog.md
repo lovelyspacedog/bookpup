@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.12
+
+- **Fix — OPDS/KOReader:** acquisition feeds now emit real Atom `rel` / `href` link attributes (KOReader no longer shows “Cannot get catalog info from nil” when opening a book).
+
 ## 1.8.11
 
 - **Dig:** **More** on a pick opens the full description in a dialog instead of expanding the card.

@@ -49,10 +49,23 @@ def route_opds_get(handler: RequestHandler, path: str) -> None:
     accounts.migrate_legacy()
     user_paths.set_user(user)
     base = public_base_url(handler.config)
+    feed_kind = "navigation"
     if path == "/opds":
         body = opds_mod.feed_root(base)
     elif path == "/opds/catalog":
         body = opds_mod.feed_catalog(base, user)
+        feed_kind = "acquisition"
+    elif path.startswith("/opds/item/"):
+        item_id = path[len("/opds/item/") :].strip("/")
+        if not item_id or "/" in item_id:
+            handler.send_json(400, {"error": "Invalid item id"})
+            return
+        row = library.get_item_row(item_id)
+        if not library.is_registered(row):
+            handler.send_json(404, {"error": "Not found"})
+            return
+        body = opds_mod.feed_item(base, user, row)
+        feed_kind = "acquisition"
     elif path.startswith("/opds/content/"):
         item_id = path[len("/opds/content/") :].strip("/")
         if not item_id or "/" in item_id:
@@ -70,7 +83,10 @@ def route_opds_get(handler: RequestHandler, path: str) -> None:
         handler.send_json(404, {"error": "Not found"})
         return
     handler.send_response(200)
-    handler.send_header("Content-Type", "application/atom+xml;profile=opds-catalog")
+    ctype = "application/atom+xml;profile=opds-catalog"
+    if feed_kind == "acquisition":
+        ctype += ";kind=acquisition"
+    handler.send_header("Content-Type", ctype)
     handler.send_header("Content-Length", str(len(body)))
     handler.send_header("Cache-Control", "no-cache")
     handler.end_headers()
