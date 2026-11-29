@@ -35,8 +35,8 @@ OL_COVER_CACHE_PATH = CACHE_DIR / "ol_covers.json"
 OL_BLURB_CACHE_PATH = CACHE_DIR / "ol_blurbs.json"
 MAX_NEW_COVER_LOOKUPS = 10
 MAX_NEW_BLURB_LOOKUPS = 10
-MAX_NEW_BLURB_LOOKUPS_ONLINE = 3
 OL_PICKS_CACHE_VERSION = 2
+DIG_OL_SEARCH_TIMEOUT = 6.0
 
 
 def _now_iso() -> str:
@@ -239,8 +239,18 @@ def enrich_bestseller_descriptions(rows: list[dict], *, max_lookups: int = 60) -
             row["description"] = desc
 
 
+def _dig_openlibrary_search(
+    title: str | None, authors: str | None, isbn: str | None
+) -> list[dict]:
+    return _search_openlibrary(title, authors, isbn, timeout=DIG_OL_SEARCH_TIMEOUT)
+
+
 def _attach_bestseller_covers(
-    items: list[dict], raw_rows: list[dict], *, max_lookups: int = MAX_NEW_COVER_LOOKUPS
+    items: list[dict],
+    raw_rows: list[dict],
+    *,
+    max_lookups: int = MAX_NEW_COVER_LOOKUPS,
+    allow_network: bool = True,
 ) -> None:
     cache = _read_ol_cover_cache()
     dirty = False
@@ -260,7 +270,7 @@ def _attach_bestseller_covers(
             if hit:
                 item["cover_url"] = hit
             continue
-        if lookups >= max_lookups:
+        if not allow_network or lookups >= max_lookups:
             continue
         lookups += 1
         url, changed = _ol_cover_for_title(
@@ -448,7 +458,7 @@ def bestseller_picks(owned: list[str]) -> tuple[list[dict], dict[str, str]]:
             )
         )
         raws.append(row)
-    _attach_bestseller_covers(items, raws)
+    _attach_bestseller_covers(items, raws, allow_network=False)
     _attach_pick_blurbs(items, raws, allow_network=False)
     return items, meta
 
@@ -500,7 +510,7 @@ def openlibrary_picks(
     if not registered:
         return [], warnings
 
-    search = search_fn or _search_openlibrary
+    search = search_fn or _dig_openlibrary_search
     author_counts: Counter[str] = Counter()
     for row in registered:
         for auth in _split_authors(str(row.get("authors") or "")):
@@ -544,7 +554,7 @@ def openlibrary_picks(
         )
 
     if items:
-        _attach_pick_blurbs(items, allow_network=True, max_lookups=MAX_NEW_BLURB_LOOKUPS_ONLINE)
+        _attach_pick_blurbs(items, allow_network=False)
         _write_ol_cache(username, items)
     elif not warnings:
         warnings.append("openlibrary_empty")

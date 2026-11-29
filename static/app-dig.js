@@ -130,7 +130,7 @@
     }
     setMsg("", "");
     try {
-      const data = await BP.api("/api/dig-picks");
+      const data = await BP.api("/api/dig-picks", { signal: AbortSignal.timeout(45000) });
       loaded = true;
       const sections = data.sections || [];
       root.innerHTML = "";

@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.9
+
+- **Fix:** **Dig** loads reliably — `/api/dig-picks` no longer blocks on live cover/blurb fetches; Open Library author picks use shorter search timeouts. Dig shows an error if the request exceeds 45 seconds instead of spinning forever.
+
 ## 1.8.8
 
 - **Fix:** **Dig** tab no longer hangs on **Digging up ideas…** — popular-list blurbs use server cache only on each load; along-the-trail blurb fetches are capped when the Open Library pick list is first built.
