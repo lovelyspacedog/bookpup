@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.27
+
+- **Fix — Reader:** Device↔epub % anchor locks only after resume settles (stops locking at ~0% and jumping to ~53% on Next).
+
 ## 1.8.26
 
 - **Fix — Reader:** Converted MOBI progress bar maps **e-reader %** across paging (Kindle ~7% vs epub.js ~53% at the same place — no jump on Next).

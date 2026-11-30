@@ -807,14 +807,27 @@
     return Math.max(0, Math.min(1, mapped));
   }
 
+  function tryLockEpubDeviceAnchor(epubPct) {
+    if (!epubDeviceAnchor || epubDeviceAnchor.epubRatio != null) return;
+    if (typeof epubPct !== "number" || epubPct < 0.02) return;
+    if (epubResumeSettling) return;
+    const r0 = epubDeviceAnchor.deviceRatio;
+    if (r0 == null) return;
+    if (Math.abs(epubPct - r0) > 0.12 || epubPct > 0.2) {
+      epubDeviceAnchor.epubRatio = epubPct;
+    }
+  }
+
   function setProgressFromEpub(epubPct) {
     if (typeof epubPct !== "number") return;
     if (activeViewConverted && epubDeviceAnchor) {
-      if (epubDeviceAnchor.epubRatio == null) {
-        epubDeviceAnchor.epubRatio = epubPct;
-      }
+      tryLockEpubDeviceAnchor(epubPct);
       if (epubDeviceAnchor.epubRatio != null) {
         setProgress(mapEpubPctToDeviceDisplay(epubPct));
+        return;
+      }
+      if (epubDeviceAnchor.deviceRatio != null) {
+        setProgress(epubDeviceAnchor.deviceRatio);
         return;
       }
     }
@@ -823,13 +836,11 @@
 
   function captureEpubAnchorAfterResume() {
     if (!epubDeviceAnchor || !activeRendition) return;
-    const ep = activeRendition.currentLocation()?.start?.percentage;
-    if (typeof ep === "number") {
-      epubDeviceAnchor.epubRatio = ep;
-      setProgress(epubDeviceAnchor.deviceRatio);
-    } else if (epubDeviceAnchor.deviceRatio != null) {
+    if (epubDeviceAnchor.deviceRatio != null) {
       setProgress(epubDeviceAnchor.deviceRatio);
     }
+    const ep = activeRendition.currentLocation()?.start?.percentage;
+    if (typeof ep === "number") tryLockEpubDeviceAnchor(ep);
   }
 
   function fail(msg, debugStderr) {
@@ -1233,7 +1244,11 @@
 
     const onRelocated = (loc) => {
       const p = loc?.start?.percentage;
-      if (typeof p === "number") setProgressFromEpub(p);
+      if (epubResumeSettling && epubDeviceAnchor?.deviceRatio != null) {
+        setProgress(epubDeviceAnchor.deviceRatio);
+      } else if (typeof p === "number") {
+        setProgressFromEpub(p);
+      }
       scheduleSaveReading(activeAuthHeader);
     };
     activeRendition.on("relocated", onRelocated);
@@ -1318,13 +1333,13 @@
     }
     const startLoc = readingState && readingState.location;
     epubDeviceAnchor = null;
-    if (
-      activeViewConverted &&
-      startLoc?.type === "koreader" &&
-      readingState?.device_synced
-    ) {
+    if (activeViewConverted && startLoc?.type === "koreader") {
       const devicePct = normalizeKoreaderRatio(startLoc.percentage);
-      if (devicePct != null && devicePct > 0.001) {
+      const kosyncDev = String(readingState?.kosync?.device || "").toLowerCase();
+      const fromDevice =
+        readingState?.device_synced ||
+        (kosyncDev && !kosyncDev.startsWith("bookpup"));
+      if (fromDevice && devicePct != null && devicePct > 0.001) {
         epubDeviceAnchor = { deviceRatio: devicePct, epubRatio: null };
       }
     }
