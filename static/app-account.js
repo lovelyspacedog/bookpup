@@ -25,6 +25,7 @@
         opdsEl.textContent = "";
       }
     }
+    void hydrateAccountStudyKeyForm();
     const notifyCb = document.getElementById("notify-dl-enable");
     if (notifyCb && notifyCb.dataset.bound !== "1") {
       notifyCb.dataset.bound = "1";
@@ -37,6 +38,75 @@
       });
     }
   }
+
+  function setAccountStudyKeyMsg(text, kind) {
+    const el = document.getElementById("account-study-key-msg");
+    if (!el) return;
+    if (!text) {
+      el.textContent = "";
+      el.className = "bp-msg muted hidden";
+      return;
+    }
+    el.textContent = text;
+    el.className = "bp-msg " + (kind || "muted");
+    el.classList.remove("hidden");
+  }
+
+  async function hydrateAccountStudyKeyForm() {
+    const keyEl = document.getElementById("account-study-api-key");
+    const modelEl = document.getElementById("account-study-api-model");
+    if (!keyEl) return;
+    try {
+      const data = await BP.api("/api/study/settings");
+      const def = data?.default_openai_model || data?.effective_model || "";
+      const vendor = data?.api_vendor === "xai" ? "xAI" : data?.api_vendor ? "OpenAI" : "";
+      if (modelEl) {
+        modelEl.placeholder = def ? (vendor ? `${def} (${vendor} default)` : def) : "optional override";
+        modelEl.value = data?.openai_model || "";
+      }
+      if (data?.openai_configured && data?.openai_key_hint) {
+        keyEl.placeholder = `Key saved (${data.openai_key_hint}) — paste to replace`;
+      }
+    } catch (_e) {
+      /* optional */
+    }
+  }
+
+  async function saveAccountStudyKey(clearOnly) {
+    const keyEl = document.getElementById("account-study-api-key");
+    const modelEl = document.getElementById("account-study-api-model");
+    const key = clearOnly ? "" : keyEl?.value.trim() || "";
+    if (!clearOnly && !key) {
+      setAccountStudyKeyMsg("Paste an API key first, or use Remove saved key.", "err");
+      return;
+    }
+    if (clearOnly && !window.confirm("Remove the saved API key from your account?")) return;
+    setAccountStudyKeyMsg("Saving…", "muted");
+    try {
+      const body = { provider: "openai" };
+      if (clearOnly) {
+        body.openai_api_key = "";
+        if (modelEl) body.openai_model = null;
+      } else {
+        body.openai_api_key = key;
+        const model = modelEl?.value.trim();
+        if (model) body.openai_model = model;
+      }
+      await BP.api("/api/study/settings", { method: "POST", body });
+      if (keyEl) keyEl.value = "";
+      await hydrateAccountStudyKeyForm();
+      setAccountStudyKeyMsg(clearOnly ? "API key removed." : "API key saved on your account.", "info");
+    } catch (err) {
+      setAccountStudyKeyMsg(err.message || "Could not save key", "err");
+    }
+  }
+
+  document.getElementById("account-study-key-save")?.addEventListener("click", () => {
+    void saveAccountStudyKey(false);
+  });
+  document.getElementById("account-study-key-clear")?.addEventListener("click", () => {
+    void saveAccountStudyKey(true);
+  });
 
   const accountForm = document.getElementById("account-form");
   if (accountForm) {
@@ -464,6 +534,48 @@
             });
         });
         actions.appendChild(login);
+        const aiKey = document.createElement("button");
+        aiKey.type = "button";
+        aiKey.className = "bp-btn";
+        const aiHint = acct.study_openai_key_hint;
+        aiKey.textContent = acct.study_openai_configured ? "AI key ✓" : "AI key";
+        aiKey.title = aiHint ? `Saved ${aiHint} — click to change` : "Set Study / AI scout key";
+        aiKey.addEventListener("click", () => {
+          const label =
+            "API key for " +
+            acct.username +
+            (aiHint ? " (saved " + aiHint + ")" : " (none)") +
+            ".\nPaste a new sk-… or xai-… key.\nLeave blank to keep.\nType - to remove.";
+          const rawKey = window.prompt(label, "");
+          if (rawKey === null) return;
+          const body = {};
+          const trimmed = rawKey.trim();
+          if (trimmed === "-") {
+            body.study_openai_api_key = "";
+          } else if (trimmed) {
+            body.study_openai_api_key = trimmed;
+          }
+          const rawModel = window.prompt(
+            "Model override (optional). Leave blank to keep or use vendor default.",
+            ""
+          );
+          if (rawModel === null) return;
+          const modelTrim = rawModel.trim();
+          if (modelTrim) body.study_openai_model = modelTrim;
+          if (!Object.keys(body).length) return;
+          BP.api("/api/admin/accounts/" + encodeURIComponent(acct.username), {
+            method: "POST",
+            body: JSON.stringify(body),
+          })
+            .then(() => loadAccountsTab())
+            .catch((err) => {
+              if (msg) {
+                msg.textContent = err.message;
+                msg.className = "bp-msg err";
+              }
+            });
+        });
+        actions.appendChild(aiKey);
         const wipe = document.createElement("button");
         wipe.type = "button";
         wipe.className = "bp-btn bp-btn--danger";

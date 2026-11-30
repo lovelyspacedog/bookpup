@@ -756,6 +756,36 @@
               <button type="button" class="bp-btn" data-pwa-install-dismiss>Not now</button>
             </p>
           </section>
+          <details class="bp-account-study-key" id="account-study-key-panel">
+            <summary>Optional: Study &amp; AI scout API key</summary>
+            <p class="muted bp-dig-ai-setup-hint">
+              Same optional OpenAI or xAI key for <strong>Reader → Study</strong> and
+              <strong>Dig → AI scout</strong>. Stored only on your account; admins never see the full key.
+            </p>
+            <label for="account-study-api-key">API key</label>
+            <input
+              type="password"
+              id="account-study-api-key"
+              class="bp-input"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="sk-… or xai-…"
+            />
+            <label for="account-study-api-model">Model (optional)</label>
+            <input
+              type="text"
+              id="account-study-api-model"
+              class="bp-input"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder=""
+            />
+            <p id="account-study-key-msg" class="bp-msg muted hidden" aria-live="polite"></p>
+            <p class="bp-lib-actions">
+              <button type="button" id="account-study-key-save" class="bp-btn">Save API key</button>
+              <button type="button" id="account-study-key-clear" class="bp-btn">Remove saved key</button>
+            </p>
+          </details>
           <details class="bp-koreader-setup" id="koreader-setup-panel">
             <summary>E-readers (OPDS, KOReader, Kindle)</summary>
             <p class="bp-msg muted" id="account-ereader-summary">

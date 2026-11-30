@@ -137,7 +137,12 @@ def handle_post(handler: RequestHandler, path: str, body: dict) -> bool:
         account_name = path[len("/api/admin/accounts/") :]
         if not account_name or "/" in account_name:
             raise ValueError("Invalid account name")
-        updated = accounts.update_user(account_name, body)
+        payload = dict(body)
+        if "openai_api_key" in payload and "study_openai_api_key" not in payload:
+            payload["study_openai_api_key"] = payload.pop("openai_api_key")
+        if "openai_model" in payload and "study_openai_model" not in payload:
+            payload["study_openai_model"] = payload.pop("openai_model")
+        updated = accounts.update_user(account_name, payload)
         handler.send_json(200, {"ok": True, "account": updated})
         return True
     return False

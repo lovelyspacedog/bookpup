@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.38
+
+- **UX — Your tag / Pack roster:** save, replace, or remove your **Study** and **Dig AI scout** API key under **Your tag**; admins set keys per pup with **AI key** on **Pack roster**.
+
 ## 1.8.37
 
 - **UX — Maintenance mode:** when **3 or more commits** ship within **30 minutes**, the site shows a maintenance notice (frequent restarts / sign-outs until updates settle). Clears automatically once the window quiets down.

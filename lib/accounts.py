@@ -252,12 +252,17 @@ def mark_walk_trail_complete(username: str) -> float:
 
 
 def public_row(row: dict, used_bytes: int = 0) -> dict:
+    from . import study_settings
+
+    username = str(row.get("username") or "")
     out = {
         "username": row.get("username"),
         "admin": bool(row.get("admin")),
         "enabled": bool(row.get("enabled", True)),
         "quota_bytes": int(row.get("quota_bytes") or DEFAULT_USER_QUOTA),
         "used_bytes": used_bytes,
+        "study_openai_configured": bool(study_settings.openai_api_key_for(username)),
+        "study_openai_key_hint": study_settings.key_hint(username),
     }
     wt = row.get("walk_trail_completed_at")
     if wt is not None:
