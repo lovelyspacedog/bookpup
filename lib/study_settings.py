@@ -69,6 +69,40 @@ def openai_model_for(username: str) -> str | None:
     return val or None
 
 
+def model_matches_vendor(model: str, api_key: str) -> bool:
+    from . import openai_chat
+
+    name = str(model or "").strip().lower()
+    if not name:
+        return True
+    vendor = openai_chat.api_vendor(api_key)
+    if vendor == "xai":
+        return name.startswith("grok")
+    return not name.startswith("grok")
+
+
+def effective_model_for(username: str) -> str:
+    from . import openai_chat
+
+    key = openai_api_key_for(username)
+    if not key:
+        return openai_chat.default_model()
+    stored = openai_model_for(username)
+    if stored and model_matches_vendor(stored, key):
+        return stored
+    return openai_chat.default_model_for_key(key)
+
+
+def _sanitize_stored_model(username: str) -> None:
+    key = openai_api_key_for(username)
+    stored = openai_model_for(username)
+    if not key or not stored:
+        return
+    if model_matches_vendor(stored, key):
+        return
+    accounts.update_user(username, {"study_openai_model": None})
+
+
 def key_hint(username: str) -> str | None:
     key = openai_api_key_for(username)
     if not key or len(key) < 4:
@@ -89,18 +123,21 @@ def public_settings(username: str) -> dict:
     from . import llama_local
     from . import openai_chat
 
+    _sanitize_stored_model(username)
     local = llama_local.ai_ready()
     has_key = bool(openai_api_key_for(username))
     provider = provider_for(username)
     key = openai_api_key_for(username)
     default_m = openai_chat.default_model_for_key(key) if key else openai_chat.default_model()
+    stored = openai_model_for(username)
     return {
         "ok": True,
         "provider": provider,
         "openai_configured": has_key,
         "openai_key_hint": key_hint(username),
         "api_vendor": openai_chat.api_vendor(key) if key else None,
-        "openai_model": openai_model_for(username) or default_m,
+        "openai_model": stored,
+        "effective_model": effective_model_for(username) if key else default_m,
         "default_openai_model": default_m,
         "local_sample_available": bool(local.get("ready")),
         "local_sample_enabled": bool(local.get("enabled")),

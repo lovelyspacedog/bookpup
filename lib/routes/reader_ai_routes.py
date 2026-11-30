@@ -39,6 +39,8 @@ def route_summarize(handler: RequestHandler, path: str, body: dict) -> None:
         msg = str(exc)
         code = 413 if "Not enough text" in msg else 400
         handler.send_json(code, {"error": msg})
+    except RuntimeError as exc:
+        handler.send_json(502, {"error": str(exc)})
 
 
 def route_ask(handler: RequestHandler, path: str, body: dict) -> None:
@@ -69,6 +71,8 @@ def route_ask(handler: RequestHandler, path: str, body: dict) -> None:
         msg = str(exc)
         code = 413 if "Not enough text" in msg else 400
         handler.send_json(code, {"error": msg})
+    except RuntimeError as exc:
+        handler.send_json(502, {"error": str(exc)})
 
 
 def handle_post(handler: RequestHandler, path: str, body: dict) -> bool:

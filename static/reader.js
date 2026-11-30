@@ -950,11 +950,14 @@
     const prov = String(data?.provider || "openai");
     if (studyProviderOpenai) studyProviderOpenai.checked = prov !== "local";
     if (studyProviderLocal) studyProviderLocal.checked = prov === "local";
-    if (studyOpenaiModel && data?.openai_model) {
-      studyOpenaiModel.placeholder = data.default_openai_model || "gpt-4o-mini";
-      if (!studyOpenaiModel.dataset.userTouched) {
-        studyOpenaiModel.value = data.openai_model || "";
-      }
+    if (studyOpenaiModel) {
+      const def = data?.default_openai_model || data?.effective_model || "";
+      const vendor = data?.api_vendor === "xai" ? "xAI" : data?.api_vendor ? "OpenAI" : "";
+      studyOpenaiModel.placeholder = def
+        ? `Leave blank for default (${def}${vendor ? ", " + vendor : ""})`
+        : "Leave blank for default";
+      studyOpenaiModel.value = data?.openai_model || "";
+      delete studyOpenaiModel.dataset.userTouched;
     }
     if (studyOpenaiKey && data?.openai_configured && data?.openai_key_hint) {
       studyOpenaiKey.placeholder = `Key saved (${data.openai_key_hint}) — paste to replace`;
@@ -972,8 +975,9 @@
     const body = { provider: studyProvider() };
     const key = studyOpenaiKey?.value.trim();
     if (key) body.openai_api_key = key;
-    const model = studyOpenaiModel?.value.trim();
-    if (model !== undefined) body.openai_model = model || null;
+    if (studyOpenaiModel) {
+      body.openai_model = studyOpenaiModel.value.trim() || null;
+    }
     const res = await fetch("/api/study/settings", {
       method: "POST",
       headers: { ...authHeaders(authHeader), "Content-Type": "application/json" },

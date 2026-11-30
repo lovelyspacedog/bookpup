@@ -23,9 +23,7 @@ def _config_ai(username: str | None = None) -> dict:
     if username:
         provider = study_settings.provider_for(username)
         if provider == "openai":
-            key = study_settings.openai_api_key_for(username)
-            fallback = openai_chat.default_model_for_key(key) if key else openai_chat.default_model()
-            model_id = study_settings.openai_model_for(username) or fallback
+            model_id = study_settings.effective_model_for(username)
         else:
             model_id = Path(str(cfg.get("ai_model_path") or "unknown")).name
     else:
@@ -120,7 +118,7 @@ def _chat(
         key = study_settings.openai_api_key_for(username)
         if not key:
             raise PermissionError("OpenAI API key not set")
-        model = study_settings.openai_model_for(username)
+        model = study_settings.effective_model_for(username)
         return openai_chat.chat(
             messages,
             api_key=key,

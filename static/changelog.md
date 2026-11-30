@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.32
+
+- **Fix — Study:** clears a saved **gpt-…** model when your key is **xAI** (was hitting xAI with OpenAI model names → “Request failed”). Model field stays blank unless you override; placeholder shows the real default (**grok-4.20-0309-non-reasoning**).
+
 ## 1.8.31
 
 - **Reader — Study:** xAI default model **grok-4.20-0309-non-reasoning** (cheapest current tier on xAI; no reasoning-token overhead for summaries). OpenAI default stays **gpt-4o-mini**.
