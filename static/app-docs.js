@@ -313,7 +313,7 @@
     }
     try {
       const data = await BP.api("/api/study/settings");
-      guideAskConfigured = !!data?.openai_configured;
+      guideAskConfigured = !!data?.guide_ask_ready;
     } catch {
       guideAskConfigured = false;
     }

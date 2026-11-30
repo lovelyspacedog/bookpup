@@ -1,5 +1,10 @@
 # BookPup changelog
 
+## 1.8.42
+
+- **Fix — API:** `BP.api` JSON-stringifies object bodies (fixes **Ask the guide** `Expecting value…` parse error).
+- **Pup guide — Ask:** no API key → household **Ollama** (`ollama_enabled`, `ollama_base_url`, `ollama_model`) or server sample **llama** when ready; cloud key still preferred.
+
 ## 1.8.41
 
 - **UX — Maintenance:** rapid deploys show a **dismissible banner** only — BookPup stays fully usable (no full-page lockout).

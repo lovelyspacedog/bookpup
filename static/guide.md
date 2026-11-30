@@ -133,6 +133,6 @@ You can sniff many times, fetch several books, then catalog when you are ready. 
 
 ## Page 15 — Ask the guide (optional)
 
-- When you save an **OpenAI or xAI API key** under **Your tag**, **Pup guide** shows **Ask the guide** (above the pages). Type a household question — answers use **only this walkthrough** (not live kennel data or the internet).
-- The server sends your **current guide page** title as a hint so answers stay on-topic. **Study** and **Dig AI scout** share the same key and rate limits; billing is on your provider account.
-- No API key? Read page by page or use **Walk the Trail** on page 1 — **Ask the guide** stays hidden until a key is saved.
+- **Pup guide** → **Ask the guide** (above the pages) when your account can reach AI: your **OpenAI/xAI key** on **Your tag**, or — with no key — household **Ollama** (`ollama_enabled` in server config) or the server **sample model** (same stack as optional Reader **Study** local mode).
+- Answers use **only this walkthrough** (not live kennel data or the internet). Your **current guide page** title is sent as a hint. Cloud keys share **Study** / **Dig AI scout** billing and rate limits.
+- No key and no household Ollama/sample model? Use **Walk the Trail** on page 1 or read page by page — **Ask the guide** stays hidden until something is available.

@@ -40,13 +40,24 @@ window.BookPup = window.BookPup || {};
   }
 
   async function api(path, opts) {
+    const req = opts ? { ...opts } : {};
+    if (
+      req.body != null &&
+      typeof req.body === "object" &&
+      !(req.body instanceof FormData) &&
+      !(req.body instanceof URLSearchParams) &&
+      !(req.body instanceof Blob) &&
+      !(req.body instanceof ArrayBuffer)
+    ) {
+      req.body = JSON.stringify(req.body);
+    }
     const headers = {
-      ...(opts && opts.body ? { "Content-Type": "application/json" } : {}),
+      ...(req.body != null ? { "Content-Type": "application/json" } : {}),
       ...CSRF,
       ...(BP.state.authHeader ? { Authorization: BP.state.authHeader } : {}),
-      ...(opts && opts.headers ? opts.headers : {}),
+      ...(req.headers ? req.headers : {}),
     };
-    const res = await fetch(path, { ...opts, headers });
+    const res = await fetch(path, { ...req, headers });
     if (res.status === 401) {
       showLogin("Your session wandered off. Come inside again.");
       throw new Error("Authentication required");

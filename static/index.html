@@ -884,9 +884,10 @@
         </nav>
         <details class="bp-card bp-guide-ask hidden" id="guide-ask-panel" hidden>
           <summary>Ask the guide</summary>
-          <p class="muted">
-            Uses your saved OpenAI or xAI key from <strong>Your tag</strong>. Answers come from this
-            walkthrough only; billing is on your provider account.
+          <p class="muted" id="guide-ask-hint">
+            With an OpenAI/xAI key on <strong>Your tag</strong>, answers use your provider account.
+            With no key, the household <strong>Ollama</strong> or server sample model is used when the
+            admin enabled it. Answers come from this walkthrough only.
           </p>
           <label for="guide-ask-question">Question</label>
           <textarea
