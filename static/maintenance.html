@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta http-equiv="refresh" content="45" />
+    <title>BookPup — maintenance</title>
+    <meta name="theme-color" content="#0a0a12" />
+    <link rel="stylesheet" href="/static/kennel/theme.css?v=__VERSION__" />
+    <link rel="stylesheet" href="/static/bookpup.css?v=__VERSION__" />
+    <style>
+      .bp-maint-card {
+        max-width: 28rem;
+        margin: 2rem auto;
+        text-align: left;
+      }
+      .bp-maint-card h1 {
+        margin-top: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="bp-login" aria-live="polite">
+      <article class="bp-card bp-login-card bp-maint-card">
+        <h1>Maintenance mode</h1>
+        <p id="maint-copy" class="muted">
+          BookPup is getting updates right now. The server may restart often, so you might be
+          signed out or disconnected until shipping slows down. Thanks for waiting — normal
+          reading and sniffing will be back soon.
+        </p>
+        <p class="muted" id="maint-status">Checking again in a moment…</p>
+      </article>
+    </section>
+    <script>
+      (function () {
+        function check() {
+          fetch("/api/config", { cache: "no-store" })
+            .then(function (r) {
+              return r.json();
+            })
+            .then(function (cfg) {
+              if (cfg && cfg.maintenance_message) {
+                document.getElementById("maint-copy").textContent = cfg.maintenance_message;
+              }
+              if (cfg && !cfg.maintenance_mode) {
+                window.location.replace("/");
+              }
+            })
+            .catch(function () {});
+        }
+        check();
+        setInterval(check, 20000);
+      })();
+    </script>
+  </body>
+</html>

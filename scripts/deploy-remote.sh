@@ -62,6 +62,27 @@ rsync_remote "$REMOTE_APP/" \
   "$ROOT/bookpup.py" "$ROOT/start" "$ROOT/static" "$ROOT/lib" "$ROOT/scripts" "$ROOT/vendor"
 
 ssh_remote "chmod +x \"$REMOTE_APP/start\" \"$REMOTE_APP/bookpup.py\" \"$REMOTE_APP/scripts/install_calibre.sh\" \"$REMOTE_APP/scripts/install_reader_ai.sh\" 2>/dev/null || true"
+
+DEPLOY_HEAD="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
+if [[ -n "$DEPLOY_HEAD" ]]; then
+  PREV_HEAD="$(ssh_remote 'cat "$HOME/.config/bookpup/last_deploy_commit" 2>/dev/null' || true)"
+  mapfile -t DEPLOY_SHAS < <(
+    if [[ -z "$PREV_HEAD" ]]; then
+      printf '%s\n' "$DEPLOY_HEAD"
+    else
+      git -C "$ROOT" log --format=%H "${PREV_HEAD}..${DEPLOY_HEAD}" 2>/dev/null || true
+    fi
+  )
+  if [[ "${#DEPLOY_SHAS[@]}" -eq 0 ]]; then
+    DEPLOY_SHAS=("$DEPLOY_HEAD")
+  fi
+  printf '%s\n' "${DEPLOY_SHAS[@]}" | ssh_remote "cd \"$REMOTE_APP\" && python3 -c \"
+from lib.maintenance_mode import record_deploy_commits
+import sys
+record_deploy_commits([l.strip() for l in sys.stdin if l.strip()])
+\""
+  ssh_remote "mkdir -p \"\$HOME/.config/bookpup\" && printf '%s' '$DEPLOY_HEAD' > \"\$HOME/.config/bookpup/last_deploy_commit\""
+fi
 ssh_remote "cd \"$REMOTE_APP\" && python3 -c \"import lib.server\"" || {
   printf 'lib.server failed to import on %s\n' "$HOST" >&2
   exit 1

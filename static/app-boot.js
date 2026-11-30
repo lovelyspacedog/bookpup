@@ -2,9 +2,32 @@
   "use strict";
   const CSRF = BP.CSRF;
   const COVER_MAX_BYTES = BP.COVER_MAX_BYTES;
+  let maintenancePoll = null;
+
+  function showMaintenance(message) {
+    document.getElementById("login-screen")?.classList.add("hidden");
+    document.getElementById("app-shell")?.classList.add("hidden");
+    const copy = document.getElementById("maintenance-copy");
+    if (copy && message) copy.textContent = message;
+    document.getElementById("maintenance-screen")?.classList.remove("hidden");
+    if (maintenancePoll) return;
+    maintenancePoll = setInterval(async () => {
+      try {
+        const c = await BP.fetchPublic("/api/config");
+        if (c && !c.maintenance_mode) window.location.reload();
+      } catch (_e) {
+        /* offline */
+      }
+    }, 20000);
+  }
+
   async function boot() {
     try {
       const cfg = await BP.fetchPublic("/api/config");
+      if (cfg && cfg.maintenance_mode) {
+        showMaintenance(cfg.maintenance_message);
+        return;
+      }
       const loginUser = document.getElementById("login-user");
       if (cfg && cfg.username && loginUser && !loginUser.value) {
         loginUser.value = cfg.username;

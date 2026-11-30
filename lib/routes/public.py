@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .. import cover_search, kindle_smtp, ops_readiness, reader_ai
 from ..core import IRC_MOCK, VERSION, load_config, public_base_url, public_url_configured
+from ..maintenance_mode import public_fields as maintenance_public_fields
 from ..irc_worker import worker
 from .. import slskd_client, xdcc_search
 from ._types import RequestHandler
@@ -17,6 +18,7 @@ def route_public_config(handler: RequestHandler) -> None:
             "version": VERSION,
             "irc_mock": IRC_MOCK,
             "koreader_sync_url": public_base_url(cfg),
+            **maintenance_public_fields(),
         },
     )
 
@@ -44,6 +46,7 @@ def route_public_health(handler: RequestHandler, qs: dict | None = None) -> None
         "public_url": public_base_url(cfg),
         "public_url_configured": public_url_configured(cfg),
         "kindle_smtp": kindle_smtp.smtp_configured(cfg),
+        **maintenance_public_fields(),
     }
     if _health_verbose(qs or {}):
         irc = worker.health_snapshot()

@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.37
+
+- **UX — Maintenance mode:** when **3 or more commits** ship within **30 minutes**, the site shows a maintenance notice (frequent restarts / sign-outs until updates settle). Clears automatically once the window quiets down.
+
 ## 1.8.36
 
 - **Reader — Study:** optional **Send entire ebook** — concatenates the book (capped via `ai_max_whole_book_chars`, default 100k) for summarize and ask; section mode unchanged. Cloud API keys can send more than the server sample.
