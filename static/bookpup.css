@@ -2053,6 +2053,60 @@ td {
   background: color-mix(in srgb, var(--danger, #f88) 10%, transparent);
 }
 
+.bp-kosync-candidates {
+  margin: 0.75rem 0;
+}
+
+.bp-kosync-candidates-hint {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.85rem;
+}
+
+.bp-kosync-candidate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-height: 11rem;
+  overflow-y: auto;
+}
+
+.bp-kosync-candidate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.6rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.35rem;
+  border: 1px solid var(--border, #333);
+  background: transparent;
+  color: var(--text, #eee);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.bp-kosync-candidate:hover,
+.bp-kosync-candidate:focus-visible {
+  border-color: var(--accent, #6af);
+}
+
+.bp-kosync-candidate.mapped {
+  opacity: 0.72;
+}
+
+.bp-kosync-candidate-pct {
+  font-weight: 600;
+  min-width: 3.2rem;
+}
+
+.bp-kosync-candidate-doc {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
 .bp-reader-title-wrap {
   display: flex;
   align-items: center;

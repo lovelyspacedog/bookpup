@@ -82,6 +82,38 @@ def unauthorized() -> tuple[int, dict]:
     return 401, {"code": 2001, "message": "Unauthorized"}
 
 
+def device_progress_rows(*, include_bookpup_web: bool = False) -> list[dict[str, Any]]:
+    """Recent kosync rows from e-readers (not Kennel web), newest first."""
+    with _lock:
+        docs = (_load().get("documents") or {}).copy()
+    rows: list[dict[str, Any]] = []
+    for document, row in docs.items():
+        if not isinstance(row, dict) or not _valid_document_id(document):
+            continue
+        device = str(row.get("device") or "")
+        if not include_bookpup_web and device.lower().startswith("bookpup"):
+            continue
+        try:
+            pct = float(row.get("percentage") or 0)
+        except (TypeError, ValueError):
+            pct = 0.0
+        if pct > 1.0001:
+            pct = pct / 100.0
+        ts = int(row.get("timestamp") or 0)
+        rows.append(
+            {
+                "document": document,
+                "percentage": pct,
+                "progress": row.get("progress"),
+                "device": device,
+                "device_id": row.get("device_id"),
+                "timestamp": ts,
+            }
+        )
+    rows.sort(key=lambda r: int(r.get("timestamp") or 0), reverse=True)
+    return rows
+
+
 def get_progress(document: str) -> tuple[int, dict]:
     document = (document or "").strip().lower()
     if not _valid_document_id(document):

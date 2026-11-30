@@ -110,7 +110,7 @@ You can sniff many times, fetch several books, then catalog when you are ready. 
 - **Import Calibre** and **Import KOReader** on **Kennel** bring existing libraries in bulk (secondary path if you already use those apps).
 - **Send to e-reader…** (catalogued bones only): choose **original** or **EPUB** (converted when needed). **Create download link** (one-time URL, ~1 hour) or, when your server has household Gmail set up, **Email to my Kindle** (save your `@kindle.com` address on **Your tag** first). Amazon must approve the server’s Gmail **From** address.
 - **OPDS:** URL on **Your tag** — username and password match this site; catalogued bones only.
-- **KOReader sync** (device): **Progress sync** → custom server at your BookPup URL — same username/password. Only **Catalogued bones** sync — tag books first. If your e-reader file is a different copy than Kennel, open the book card **More → KOReader sync…** and paste the device partial MD5 or upload that file (chunked progress + step list). Kennel **Read** resumes MOBI/AZW from synced **%** once linked.
+- **KOReader sync** (device): **Progress sync** → custom server at your BookPup URL — same username/password. Only **Catalogued bones** sync — tag books first. **Kennel** and **e-reader** fingerprints often differ (Calibre vs sideload). Run **Progress sync on the device**, then **More → KOReader sync…** and **pick the recent sync row** that matches your place (easiest). Or paste the device MD5 / upload a copy (must match the file the e-reader opens). Kennel **Read** resumes MOBI/AZW from synced **%** once linked.
 
 ## Page 13 — Pack chat, account & habits
 

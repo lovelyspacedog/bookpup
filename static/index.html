@@ -1211,12 +1211,17 @@
         </header>
         <div class="bp-dialog__body">
           <p class="muted">
-            Link the <strong>device file fingerprint</strong> when your e-reader copy is not the same bytes as Kennel (common with USB imports).
+            <strong>Kennel</strong> and <strong>Linked</strong> fingerprints are often different — that is expected when Calibre/IRC and your e-reader do not share the same file. Uploading only registers the transfer copy; progress lives under whatever id your device already synced.
           </p>
           <p class="muted">
             Kennel: <code id="lib-kosync-kennel-md5">—</code><br />
             Linked: <code id="lib-kosync-linked-md5">(none)</code>
           </p>
+          <div id="lib-kosync-candidates" class="bp-kosync-candidates hidden">
+            <p class="bp-label">Recent e-reader sync on BookPup</p>
+            <p class="muted bp-kosync-candidates-hint">After Progress sync on the device, pick the row that matches this book (no file transfer needed).</p>
+            <div id="lib-kosync-candidate-list" class="bp-kosync-candidate-list" role="listbox" aria-label="Recent device sync rows"></div>
+          </div>
           <label class="bp-label" for="lib-kosync-md5">Device partial MD5 (32 hex)</label>
           <input type="text" id="lib-kosync-md5" class="bp-input" maxlength="32" spellcheck="false" autocomplete="off" placeholder="e.g. 5e1d01bc…" />
           <p class="muted">or upload the file from your e-reader:</p>

@@ -14,6 +14,8 @@
   const progressLabel = document.getElementById("lib-kosync-progress-label");
   const applyBtn = document.getElementById("lib-kosync-apply");
   const titleEl = document.getElementById("lib-kosync-title");
+  const candidatesBox = document.getElementById("lib-kosync-candidates");
+  const candidateList = document.getElementById("lib-kosync-candidate-list");
 
   const CSRF = { "X-Bookpup": "1" };
   const MD5_STEPS = [
@@ -48,6 +50,54 @@
     if (stepsEl) stepsEl.innerHTML = "";
     activeStepId = null;
     clearProgressUi();
+  }
+
+  function formatSyncWhen(ts) {
+    if (!ts) return "";
+    const ms = Number(ts) > 1e12 ? Number(ts) : Number(ts) * 1000;
+    try {
+      return new Date(ms).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    } catch {
+      return "";
+    }
+  }
+
+  function renderCandidates(payload) {
+    if (!candidateList || !candidatesBox) return;
+    const rows = payload?.candidates || [];
+    candidateList.innerHTML = "";
+    if (!rows.length) {
+      candidatesBox.classList.add("hidden");
+      return;
+    }
+    candidatesBox.classList.remove("hidden");
+    for (const row of rows) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "bp-kosync-candidate" + (row.linked_item_id && row.linked_item_id !== activeItem?.id ? " mapped" : "");
+      btn.setAttribute("role", "option");
+      const pct = Math.round(Number(row.percentage || 0) * 1000) / 10;
+      const parts = [
+        `<span class="bp-kosync-candidate-pct">${pct}%</span>`,
+        `<span>${row.device || "e-reader"}</span>`,
+        `<span class="bp-kosync-candidate-doc">${String(row.document || "").slice(0, 8)}…</span>`,
+      ];
+      const when = formatSyncWhen(row.timestamp);
+      if (when) parts.push(`<span class="muted">${when}</span>`);
+      if (row.linked_title && row.linked_item_id !== activeItem?.id) {
+        parts.push(`<span class="muted">→ ${row.linked_title}</span>`);
+      } else if (!row.linked_item_id) {
+        parts.push(`<span class="muted">not linked</span>`);
+      }
+      btn.innerHTML = parts.join("");
+      btn.addEventListener("click", () => {
+        if (md5Input) md5Input.value = row.document || "";
+        if (fileInput) fileInput.value = "";
+        if (statusEl) statusEl.textContent = "Selected server sync row — Link & apply to attach progress.";
+        md5Input?.focus();
+      });
+      candidateList.appendChild(btn);
+    }
   }
 
   function showSteps(defs) {
@@ -103,11 +153,18 @@
     if (md5Input) md5Input.value = "";
     if (fileInput) fileInput.value = "";
     if (statusEl) statusEl.textContent = "Loading…";
+    candidatesBox?.classList.add("hidden");
+    if (candidateList) candidateList.innerHTML = "";
     modal.classList.remove("hidden");
+    const base = "/api/library/" + encodeURIComponent(item.id);
     try {
-      const rs = await window.BookPup.api("/api/library/" + encodeURIComponent(item.id) + "/reading");
+      const [rs, picks] = await Promise.all([
+        window.BookPup.api(base + "/reading"),
+        window.BookPup.api(base + "/kosync-link/candidates").catch(() => null),
+      ]);
       if (kennelMd5) kennelMd5.textContent = rs.sync_fingerprint || "—";
       if (linkedMd5) linkedMd5.textContent = rs.kosync_document_id || "(none)";
+      if (picks) renderCandidates(picks);
       if (statusEl) statusEl.textContent = "";
     } catch (err) {
       if (statusEl) statusEl.textContent = err.message || "Could not load sync info";

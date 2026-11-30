@@ -99,6 +99,12 @@ def handle_get(handler: RequestHandler, path: str, qs: dict) -> bool:
 
         _with_item_catalog(handler, qs, ai_status)
         return True
+    if len(segments) == 5 and segments[3] == "kosync-link" and segments[4] == "candidates":
+        assert_own_catalog_only(shared, "link KOReader sync for")
+        item_id = segments[2]
+        library.item_path(item_id)
+        handler.send_json(200, kosync_link.list_link_candidates(item_id))
+        return True
     if len(segments) == 4 and segments[3] == "reading":
         item_id = segments[2]
         if shared:

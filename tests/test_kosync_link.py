@@ -108,6 +108,14 @@ class KosyncLinkTests(unittest.TestCase):
         self.assertEqual((state.get("location") or {}).get("type"), "koreader")
         self.assertAlmostEqual((state.get("location") or {}).get("percentage"), 0.12)
 
+    def test_list_link_candidates_excludes_catalog(self) -> None:
+        out = kosync_link.list_link_candidates("it1")
+        docs = {row["document"] for row in out.get("candidates") or []}
+        self.assertIn(self.device_partial, docs)
+        self.assertNotIn(self.kennel_partial, docs)
+        row = next(r for r in out["candidates"] if r["document"] == self.device_partial)
+        self.assertAlmostEqual(row["percentage"], 0.05)
+
     def test_chunked_session_link(self) -> None:
         device = user_paths.library_dir() / "device.mobi"
         sess = import_session.create_session(

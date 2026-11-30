@@ -23,6 +23,66 @@ def partial_md5_from_path(path: Path) -> str:
     return file_digest.partial_md5(path).lower()
 
 
+def _document_catalog_map() -> dict[str, dict[str, str]]:
+    """Map kosync document id → catalog item id/title (if known)."""
+    out: dict[str, dict[str, str]] = {}
+    for row in library.list_registered_items():
+        item_id = str(row.get("id") or "").strip()
+        if not item_id:
+            continue
+        title = str(row.get("title") or row.get("filename") or "Book").strip()
+        for key in ("partial_md5", "kosync_document_id"):
+            doc = str(row.get(key) or "").lower()
+            if doc and _DOCUMENT_RE.fullmatch(doc):
+                out[doc] = {"item_id": item_id, "title": title}
+    return out
+
+
+def list_link_candidates(item_id: str, *, limit: int = 24) -> dict[str, Any]:
+    """E-reader progress already on the server — pick the row that matches this book."""
+    row = library.get_item_row(item_id)
+    if not library.is_registered(row):
+        raise ValueError("Only catalogued bones can link KOReader sync")
+    catalog_partial = str(row.get("partial_md5") or "").lower()
+    linked = str(row.get("kosync_document_id") or "").lower() or None
+    doc_map = _document_catalog_map()
+    candidates: list[dict[str, Any]] = []
+    for sync_row in kosync.device_progress_rows():
+        doc = str(sync_row.get("document") or "").lower()
+        if doc == catalog_partial:
+            continue
+        pct = float(sync_row.get("percentage") or 0)
+        if pct <= 0.0001:
+            continue
+        mapped = doc_map.get(doc)
+        entry: dict[str, Any] = {
+            "document": doc,
+            "percentage": pct,
+            "device": sync_row.get("device"),
+            "timestamp": sync_row.get("timestamp"),
+            "linked_item_id": None,
+            "linked_title": None,
+            "suggested": doc == linked,
+        }
+        if mapped:
+            entry["linked_item_id"] = mapped["item_id"]
+            entry["linked_title"] = mapped["title"]
+        candidates.append(entry)
+        if len(candidates) >= max(1, min(limit, 50)):
+            break
+    return {
+        "item_id": item_id,
+        "catalog_partial_md5": catalog_partial or None,
+        "kosync_document_id": linked,
+        "candidates": candidates,
+        "hint": (
+            "Kennel and e-reader fingerprints often differ — that is normal. "
+            "Pick the sync row that matches your place on the device, or upload the "
+            "exact file the e-reader opens and run Progress sync there."
+        ),
+    }
+
+
 def link_device_document(item_id: str, device_document: str) -> dict[str, Any]:
     """Associate item with device's kosync document id; apply stored progress if any."""
     doc = normalize_document_id(device_document)
