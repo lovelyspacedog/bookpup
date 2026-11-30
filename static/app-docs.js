@@ -248,6 +248,8 @@
   let guidePageIndex = 0;
   let guideShowAll = false;
   let helpView = "guide";
+  let guideAskBusy = false;
+  let guideAskConfigured = false;
 
   function setHelpView(mode) {
     helpView = mode === "changelog" ? "changelog" : "guide";
@@ -258,6 +260,7 @@
     document.getElementById("changelog-body")?.classList.toggle("hidden", helpView !== "changelog");
     if (helpView === "changelog") void loadChangelog();
     else if (guidePages.length) renderGuidePageView();
+    syncGuideAskPanelVisibility();
   }
 
   function bindHelpSegments() {
@@ -276,8 +279,97 @@
     setHelpView(mode);
   }
 
+  function setGuideAskStatus(text, kind) {
+    const el = document.getElementById("guide-ask-status");
+    if (!el) return;
+    if (!text) {
+      el.textContent = "";
+      el.className = "bp-msg muted hidden";
+      return;
+    }
+    el.textContent = text;
+    el.className = "bp-msg " + (kind || "muted");
+    el.classList.remove("hidden");
+  }
+
+  function currentGuidePageTitle() {
+    if (guideShowAll || !guidePages.length) return null;
+    return guidePages[guidePageIndex]?.title || null;
+  }
+
+  function syncGuideAskPanelVisibility() {
+    const panel = document.getElementById("guide-ask-panel");
+    if (!panel) return;
+    const show = helpView === "guide" && guideAskConfigured && !!BP.api;
+    panel.classList.toggle("hidden", !show);
+    panel.hidden = !show;
+  }
+
+  async function refreshGuideAskAvailability() {
+    guideAskConfigured = false;
+    if (!BP.api) {
+      syncGuideAskPanelVisibility();
+      return;
+    }
+    try {
+      const data = await BP.api("/api/study/settings");
+      guideAskConfigured = !!data?.openai_configured;
+    } catch {
+      guideAskConfigured = false;
+    }
+    syncGuideAskPanelVisibility();
+  }
+
+  function bindGuideAsk() {
+    const btn = document.getElementById("guide-ask-submit");
+    const input = document.getElementById("guide-ask-question");
+    if (!btn || btn.dataset.boundGuideAsk) return;
+    btn.dataset.boundGuideAsk = "1";
+    btn.addEventListener("click", () => void submitGuideAsk());
+    input?.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && !ev.shiftKey) {
+        ev.preventDefault();
+        void submitGuideAsk();
+      }
+    });
+  }
+
+  async function submitGuideAsk() {
+    if (guideAskBusy || !guideAskConfigured) return;
+    const input = document.getElementById("guide-ask-question");
+    const answerEl = document.getElementById("guide-ask-answer");
+    const q = input?.value.trim() || "";
+    if (!q) {
+      setGuideAskStatus("Type a question first.", "err");
+      return;
+    }
+    guideAskBusy = true;
+    const btn = document.getElementById("guide-ask-submit");
+    if (btn) btn.disabled = true;
+    setGuideAskStatus("Thinking…", "muted");
+    if (answerEl) answerEl.classList.add("hidden");
+    try {
+      const body = { question: q, page_title: currentGuidePageTitle() };
+      const data = await BP.api("/api/guide/ask", { method: "POST", body });
+      const answer = String(data?.answer || "").trim();
+      if (answerEl) {
+        answerEl.textContent = answer || "(No answer text.)";
+        answerEl.classList.remove("hidden");
+      }
+      if (input) input.value = "";
+      setGuideAskStatus("", "");
+    } catch (err) {
+      setGuideAskStatus(err.message || "Could not get an answer", "err");
+    } finally {
+      guideAskBusy = false;
+      if (btn) btn.disabled = false;
+    }
+  }
+
   async function loadHelpTab() {
     bindHelpSegments();
+    bindGuideAsk();
+    await refreshGuideAskAvailability();
     if (helpView === "changelog") {
       await loadChangelog();
       return;
@@ -484,4 +576,5 @@
   BP.renderGuidePageBody = renderGuidePageBody;
   BP.renderGuidePageView = renderGuidePageView;
   BP.setGuidePagerChrome = setGuidePagerChrome;
+  BP.refreshGuideAskAvailability = refreshGuideAskAvailability;
 })(window.BookPup);

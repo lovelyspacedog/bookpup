@@ -7,7 +7,7 @@ Step through with **Previous** / **Next**. Each `##` heading is one page.
 - **BookPup** helps your household **find** ebooks online, **download** them to your shared book server, **organize** them on your shelf, and **read** them in the browser.
 - This site is **not** your hosting provider’s control panel. Sign in here with the **username** and **password** an admin gave you.
 - You stay signed in in this browser until you choose **Head out** or the server restarts.
-- Admins add accounts under **Pack roster** (including optional **AI key** per pup). Everyone can change their own password and optional **Study / AI scout** API key under **Your tag**.
+- Admins add accounts under **Pack roster** (including optional **AI key** per pup). Everyone changes their own password under **Your tag**; the optional **Study & AI scout API key** there also powers **Dig → AI scout**, **Reader → Study**, and **Ask the guide** (see below).
 - **Walk the Trail** is a hands-on tour on **Sniff**: practice sniff/fetch, Fresh catches, Tag, then **Pack chat** (household channel, DMs, BugBot/FeatureCat).
 - Start or repeat it with **Walk the Trail** at the bottom of this page (the label says **Walk the Trail again** after you finish once).
 
@@ -27,11 +27,12 @@ You can sniff many times, fetch several books, then catalog when you are ready. 
 ## Page 3 — Sniff for books
 
 - Open **Sniff**. Type an author, title, or keywords, then press the sniff button (the label changes depending on which source you picked).
-- Under **Sniff source**, choose where to search:
-  - **Main trail** — best first stop for most novels and common ebook types.
-  - **Every ebook net** — searches all of our ebook chat sources at once (slower).
-  - **Warez yard** — wider file index beyond ebooks only.
-  - **Peer trail** — searches other people’s shared folders on Soulseek (can take 10–20 seconds; status updates while it works).
+- Under **Sniff source**, choose where to search (exact list depends on server config; common entries):
+  - **Main trail** · IRCHighway **#ebooks** — recommended first stop for novels and mainstream EPUB/MOBI.
+  - **Every ebook net** — @search on all ebook IRC channels at once (slower; no XDCC; chat **bark** disabled while selected).
+  - **Warez yard** · XDCC index — HTTP metasearch (not ebook-only).
+  - **Peer trail** · Soulseek — when household **slskd** is enabled; shared login with per-pup sniff/fetch caps (often 10–20 seconds; hints show sniffs/fetches left).
+  - **Backup trail** · Undernet **#bookz** and **Side trail** · Rizon **#ebookz** — extra IRC catalogs when the main trail is thin.
 - When results appear, use **Filter results** if you want (for example EPUB only). Filtering only changes what you **see** — it does not delete matches.
 - Hints under the search box may show **sniffs left this hour** or **fetches left today** if the household sets limits (admins are not capped personally).
 - Your recent searches can autocomplete in the box (saved in this browser).
@@ -43,7 +44,7 @@ You can sniff many times, fetch several books, then catalog when you are ready. 
 - **From your kennel** — more by authors, tags, and series you already tagged.
 - **Along the trail** — related titles from Open Library (needs the server online); short descriptions when available.
 - **Popular on the trail** — bundled list plus optional auto-refresh: set `dig_bestsellers_url` in server config to an HTTPS JSON feed (same shape as `static/data/dig-bestsellers.json`).
-- **AI scout (optional)** — extra picks powered by your own **per-account API key** (OpenAI `sk-…` or xAI `xai-…`). Skip it if you do not use API keys; the other Dig pills are unchanged. Save the key on the **AI scout** pill or in optional Reader **Study**; billing is on your provider account. The intro above the list supports short markdown formatting (paragraphs, bullets, **bold**). **More recommendations** asks the model for another batch (about 8 at a time, 24 max) without repeating earlier picks.
+- **AI scout (optional)** — extra picks when you save an **OpenAI** (`sk-…`) or **xAI** (`xai-…`) key on **Your tag** (same key as Reader **Study** and **Ask the guide**; the **AI scout** pill can save it too). Skip it if you do not use API keys; the other Dig pills are unchanged. Billing is on your provider account. The intro above the list supports short markdown formatting (paragraphs, bullets, **bold**). **More recommendations** asks the model for another batch (about 8 at a time, 24 max) without repeating earlier picks.
 - Short descriptions show on the card; tap **More** to open the full blurb in a dialog (with **Sniff this** there too).
 - Each row has **Sniff this** — jumps to **Sniff** and runs that query. **In kennel** means you already have a close match catalogued.
 
@@ -119,6 +120,7 @@ You can sniff many times, fetch several books, then catalog when you are ready. 
 - **Pack chat:** household channel and private messages. **Attach…** sends a **catalogued book** (recommend or **send copy**) or an **invite to your kennel** (the other pup accepts lend/give on the card). **Reply** on a line to thread; react with **paw**, **heart**, or **laugh**. **BookPup** holds scheduled-sniff alerts. **BugBot** and **FeatureCat** collect bug reports and feature ideas for admins (**Pack roster** → **Bug inbox** / **Feature inbox**). Failed fetches land in **Fetch fail inbox** (markdown log with Den chatter). Type **clear** in a bot thread to reset it. Green dot = pup online. This is not **Den chatter**.
 - **Your tag:** change display name or password (current password required).
 - **Pack roster** (admins): **Add pup**, set **Quota**, **Set login**, **Wipe**, or **Remove**. Passwords are reset, never displayed.
+- **Maintenance:** after several server updates in a short window, the site may show a **maintenance** notice (sign-outs until updates settle). Wait or refresh — it clears automatically.
 - **Good habits:** only fetch what you may legally keep. Kennel quota covers **Catalogued bones**, in-flight **fetches**, and bulk **imports**. Online sources fail sometimes — retry or try another match. Soulseek uses one household identity — respect caps and ratio so the pack stays welcome. **What's new** is the version list; this guide is the walkthrough.
 
 ## Page 14 — Phone & home screen
@@ -127,4 +129,10 @@ You can sniff many times, fetch several books, then catalog when you are ready. 
 - Installed BookPup opens full screen like an app and keeps your sign-in in this browser profile.
 - **Offline (no server):** sign-in shell, **Pup guide**, and **What's new** from cache. If you used **Keep offline** on catalogued **EPUB** or **PDF**, reopen from your home screen — **Kennel** lists those books and **Read** works on this device.
 - **Keep offline:** on a catalogued bone, tap **Keep offline** while online (2 GiB cap per device). **Remove offline copy** frees space. Filter **On this device** shows only downloaded titles. Reading position syncs when you are back online.
-- **Online only:** sniffing, fetching, full **Kennel**, **Pack chat**, and OPDS need a live connection (except books you kept offline).
+- **Online only:** sniffing, fetching, full **Kennel**, **Pack chat**, **Ask the guide**, and OPDS need a live connection (except books you kept offline).
+
+## Page 15 — Ask the guide (optional)
+
+- When you save an **OpenAI or xAI API key** under **Your tag**, **Pup guide** shows **Ask the guide** (above the pages). Type a household question — answers use **only this walkthrough** (not live kennel data or the internet).
+- The server sends your **current guide page** title as a hint so answers stay on-topic. **Study** and **Dig AI scout** share the same key and rate limits; billing is on your provider account.
+- No API key? Read page by page or use **Walk the Trail** on page 1 — **Ask the guide** stays hidden until a key is saved.

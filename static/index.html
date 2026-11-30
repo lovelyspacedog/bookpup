@@ -882,6 +882,26 @@
           <button type="button" id="guide-next" class="bp-btn">Next →</button>
           <button type="button" id="guide-show-all" class="bp-btn">Show all</button>
         </nav>
+        <details class="bp-card bp-guide-ask hidden" id="guide-ask-panel" hidden>
+          <summary>Ask the guide</summary>
+          <p class="muted">
+            Uses your saved OpenAI or xAI key from <strong>Your tag</strong>. Answers come from this
+            walkthrough only; billing is on your provider account.
+          </p>
+          <label for="guide-ask-question">Question</label>
+          <textarea
+            id="guide-ask-question"
+            class="bp-input bp-guide-ask__input"
+            rows="2"
+            maxlength="2000"
+            placeholder="e.g. How do scheduled sniffs notify me?"
+          ></textarea>
+          <p class="bp-lib-actions">
+            <button type="button" id="guide-ask-submit" class="bp-btn primary">Ask</button>
+          </p>
+          <p id="guide-ask-status" class="bp-msg muted hidden" aria-live="polite"></p>
+          <div id="guide-ask-answer" class="bp-guide-ask__answer hidden" aria-live="polite"></div>
+        </details>
         <article id="guide-body" class="bp-card bp-changelog bp-guide bp-prose" aria-live="polite">
           <p class="muted">Loading pup guide…</p>
         </article>

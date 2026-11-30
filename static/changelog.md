@@ -1,5 +1,10 @@
 # BookPup changelog
 
+## 1.8.40
+
+- **Pup guide:** pages aligned with sniff sources, API keys, and maintenance; **Ask the guide** (OpenAI/xAI key on **Your tag**) answers from the walkthrough text.
+- **UX:** Pup guide AI panel hidden until a per-account API key is saved.
+
 ## 1.8.39
 
 - **Fix — Dig:** **More recommendations** no longer fails with a JSON parse error (POST body was sent as `[object Object]`).

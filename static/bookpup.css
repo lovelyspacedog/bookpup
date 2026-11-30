@@ -2371,6 +2371,28 @@ td {
   max-width: none;
 }
 
+.bp-guide-ask {
+  margin-bottom: 0.75rem;
+}
+
+.bp-guide-ask summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.bp-guide-ask__input {
+  width: 100%;
+  min-height: 3.25rem;
+  resize: vertical;
+}
+
+.bp-guide-ask__answer {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--bp-border, #2a2a2a);
+  white-space: pre-wrap;
+}
+
 .bp-irc-compose {
   display: flex;
   flex-wrap: wrap;
