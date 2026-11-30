@@ -1765,6 +1765,7 @@
   function openRegisterModal(item) {
     if (!isStagedItem(item)) return;
     registerMode = "register";
+    void BP.copilot?.refresh?.();
     registerItemId = item.id;
     registerItem = item;
     if (registerModalTitle) registerModalTitle.textContent = "Tag this book";
@@ -1775,9 +1776,76 @@
     BP.walkTrailOnRegisterOpen?.(item);
   }
 
+  function applyCopilotPatch(patch) {
+    if (patch.title != null) registerField("reg-title").value = String(patch.title);
+    if (patch.authors != null) registerField("reg-authors").value = String(patch.authors);
+    if (patch.tags != null) registerField("reg-tags").value = String(patch.tags);
+    if (patch.isbn != null) registerField("reg-isbn").value = String(patch.isbn);
+    if (patch.series != null) registerField("reg-series").value = String(patch.series);
+    if (patch.series_index != null && patch.series_index !== "")
+      registerField("reg-series-index").value = String(patch.series_index);
+    if (patch.publisher != null) registerField("reg-publisher").value = String(patch.publisher);
+    if (patch.pubdate != null) registerField("reg-pubdate").value = String(patch.pubdate);
+    if (patch.comments != null) registerField("reg-comments").value = String(patch.comments);
+    setRegisterDetailsOpen(
+      registerDetailsHasContent({
+        isbn: patch.isbn,
+        series: patch.series,
+        series_index: patch.series_index,
+        publisher: patch.publisher,
+        pubdate: patch.pubdate,
+        comments: patch.comments,
+      })
+    );
+    void refreshRegisterCoverPreview();
+  }
+
+  async function runRegisterCopilot() {
+    if (!registerItemId || registerMode !== "register") return;
+    const btn = document.getElementById("register-copilot-btn");
+    if (registerMsg) {
+      registerMsg.textContent = "Suggesting tags…";
+      registerMsg.className = "bp-msg muted";
+    }
+    if (btn) {
+      btn.disabled = true;
+      btn.setAttribute("aria-busy", "true");
+    }
+    try {
+      const data = await BP.api(
+        "/api/library/" + encodeURIComponent(registerItemId) + "/metadata/copilot",
+        { method: "POST", body: {} }
+      );
+      const suggestion = data.suggestion || {};
+      BP.copilot?.applyTagSuggestion?.(suggestion, (patch, full) => {
+        applyCopilotPatch(patch);
+        const bits = [];
+        if (full.confidence) bits.push("Confidence: " + full.confidence);
+        if (full.notes) bits.push(full.notes);
+        if (registerMsg) {
+          registerMsg.textContent = bits.length
+            ? "Filled from AI suggestion. " + bits.join(" · ")
+            : "Filled from AI suggestion — review before you Tag it.";
+          registerMsg.className = "bp-msg muted";
+        }
+      });
+    } catch (err) {
+      if (registerMsg) {
+        registerMsg.textContent = err.message || "Tag copilot failed";
+        registerMsg.className = "bp-msg err";
+      }
+    } finally {
+      if (btn) {
+        btn.disabled = !BP.copilot?.ready;
+        btn.removeAttribute("aria-busy");
+      }
+    }
+  }
+
   function openEditMetadataModal(item) {
     if (!isRegisteredItem(item)) return;
     registerMode = "edit";
+    document.getElementById("register-copilot-btn")?.classList.add("hidden");
     registerItemId = item.id;
     registerItem = item;
     if (registerModalTitle) registerModalTitle.textContent = "Edit tags";
@@ -1912,6 +1980,7 @@
     });
   }
   document.getElementById("register-search-btn")?.addEventListener("click", () => searchRegisterMetadata());
+  document.getElementById("register-copilot-btn")?.addEventListener("click", () => void runRegisterCopilot());
   document.getElementById("register-cover-images-btn")?.addEventListener("click", () => {
     if (!registerItemId) return;
     const coverSearchBtn = document.getElementById("register-cover-images-btn");

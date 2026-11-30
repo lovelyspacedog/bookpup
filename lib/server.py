@@ -38,6 +38,7 @@ from .routes import (
     static_files,
     walk_trail as walk_trail_routes,
     guide_routes,
+    copilot_routes,
 )
 
 # Re-export for compatibility
@@ -346,6 +347,7 @@ class Handler(BaseHTTPRequestHandler):
             walk_trail_routes,
             dig_picks_routes,
             guide_routes,
+            copilot_routes,
         ):
             if mod.handle_post(self, path, body):
                 return

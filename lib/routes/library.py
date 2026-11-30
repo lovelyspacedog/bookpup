@@ -750,6 +750,32 @@ def handle_post(handler: RequestHandler, path: str, body: dict) -> bool:
         )
         handler.send_json(200, {"ok": True, "item": item, "library": library.status()})
         return True
+    if path.startswith("/api/library/") and path.endswith("/metadata/copilot"):
+        from .. import copilot_ai
+
+        item_id = path[len("/api/library/") : -len("/metadata/copilot")]
+        if not item_id or "/" in item_id:
+            raise ValueError("Invalid library id")
+        match = None
+        for row in library.list_items():
+            if row.get("id") == item_id:
+                match = row
+                break
+        if not match:
+            raise KeyError(item_id)
+        if not library.is_staged(match):
+            raise ValueError("Tag copilot is only for Fresh catches")
+        path_file = library.item_path(item_id)
+        try:
+            out = copilot_ai.suggest_tag_metadata(handler._current_user, match, path_file)
+            handler.send_json(200, out)
+        except PermissionError as exc:
+            handler.send_json(403, {"error": str(exc)})
+        except ValueError as exc:
+            handler.send_json(400, {"error": str(exc)})
+        except RuntimeError as exc:
+            handler.send_json(502, {"error": str(exc)})
+        return True
     if path.startswith("/api/library/") and path.endswith("/metadata/search"):
         item_id = path[len("/api/library/") : -len("/metadata/search")]
         if not item_id or "/" in item_id:

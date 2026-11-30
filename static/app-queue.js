@@ -321,6 +321,7 @@
             el.textContent = job.error || "Job failed";
             el.className = "bp-msg err";
           }
+          BP.copilot?.mountSearchErrorHelp?.(job);
         } else if (hooks?.onProgress) {
           hooks.onProgress(job);
         }
@@ -443,6 +444,14 @@
           });
           actions.appendChild(cancel);
         } else if (job.state === "error") {
+          if (BP.copilot?.ready) {
+            const explain = document.createElement("button");
+            explain.type = "button";
+            explain.className = "bp-btn secondary";
+            explain.textContent = "Explain";
+            explain.addEventListener("click", () => void BP.copilot.explainJob(job.id));
+            actions.appendChild(explain);
+          }
           const retry = document.createElement("button");
           retry.type = "button";
           retry.className = "bp-btn";

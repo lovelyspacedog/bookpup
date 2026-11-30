@@ -159,6 +159,9 @@
       <section id="panel-search" class="bp-panel active" role="tabpanel" aria-labelledby="tab-search" tabindex="0">
         <form id="search-form" class="bp-card">
           <label for="query">What to sniff for</label>
+          <p class="bp-msg muted bp-copilot-hint hidden" data-bp-copilot id="sniff-query-copilot-hint">
+            Optional: describe what you want in plain words, then tap <strong>Sharpen query</strong> for IRC-friendly keywords (same AI key as Study).
+          </p>
           <div class="bp-query-superbar-wrap">
             <div class="bp-query-superbar" id="query-superbar">
               <input
@@ -258,7 +261,13 @@
               <p id="sniff-form-schedule-status" class="bp-msg muted bp-form-schedule-status" role="status"></p>
             </div>
           </details>
-          <button type="submit" id="search-submit-btn">Sniff on IRC</button>
+          <p class="bp-search-actions">
+            <button type="button" id="search-query-copilot-btn" class="bp-btn secondary hidden" data-bp-copilot>
+              Sharpen query
+            </button>
+            <button type="submit" id="search-submit-btn">Sniff on IRC</button>
+          </p>
+          <div id="search-query-copilot-out" class="bp-copilot-suggest hidden" aria-live="polite"></div>
           <p id="search-msg" class="bp-msg muted"></p>
         </form>
         <div id="onboard-banner" class="bp-card bp-onboard hidden">
@@ -1062,6 +1071,9 @@
               </label>
               <h3 class="bp-register-aside__title">Match from web</h3>
               <p class="bp-register-actions bp-register-aside__actions">
+                <button type="button" id="register-copilot-btn" class="bp-btn secondary hidden" data-bp-copilot>
+                  Suggest tags (AI)
+                </button>
                 <button type="button" id="register-search-btn" class="bp-btn secondary">Search Online</button>
               </p>
               <div id="register-results" class="bp-register-results hidden" aria-live="polite"></div>
@@ -1074,6 +1086,27 @@
             <button type="submit" id="register-submit" class="bp-btn primary" form="register-form">Tag it</button>
           </p>
         </footer>
+      </div>
+    </div>
+    <div
+      id="copilot-explain-modal"
+      class="bp-register-modal bp-dialog hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="copilot-explain-title"
+    >
+      <div class="bp-dialog__panel bp-dialog__panel--sm">
+        <header class="bp-dialog__head bp-register-head">
+          <h2 id="copilot-explain-title">What went wrong?</h2>
+          <button type="button" id="copilot-explain-close" class="bp-btn">Close</button>
+        </header>
+        <div class="bp-dialog__body">
+          <p id="copilot-explain-summary" class="bp-copilot-explain-summary"></p>
+          <p id="copilot-explain-detail" class="muted"></p>
+          <h3 class="bp-copilot-explain-steps-title">Try next</h3>
+          <ol id="copilot-explain-steps" class="bp-copilot-explain-steps"></ol>
+          <p id="copilot-explain-msg" class="bp-msg muted hidden" aria-live="polite"></p>
+        </div>
       </div>
     </div>
     <div id="shelf-name-modal" class="bp-register-modal bp-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="shelf-name-modal-title">
@@ -1386,6 +1419,7 @@
     <script src="/static/app-account.js?v=__VERSION__" defer></script>
     <script src="/static/sniff-file-types.js?v=__VERSION__" defer></script>
     <script src="/static/app-walk-trail.js?v=__VERSION__" defer></script>
+    <script src="/static/app-copilot.js?v=__VERSION__" defer></script>
     <script src="/static/app-search.js?v=__VERSION__" defer></script>
     <script src="/static/app-queue.js?v=__VERSION__" defer></script>
     <script src="/static/app-offline-store.js?v=__VERSION__" defer></script>

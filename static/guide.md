@@ -7,7 +7,7 @@ Step through with **Previous** / **Next**. Each `##` heading is one page.
 - **BookPup** helps your household **find** ebooks online, **download** them to your shared book server, **organize** them on your shelf, and **read** them in the browser.
 - This site is **not** your hosting provider’s control panel. Sign in here with the **username** and **password** an admin gave you.
 - You stay signed in in this browser until you choose **Head out** or the server restarts.
-- Admins add accounts under **Pack roster** (including optional **AI key** per pup). Everyone changes their own password under **Your tag**; the optional **Study & AI scout API key** there also powers **Dig → AI scout**, **Reader → Study**, and **Ask the guide** (see below).
+- Admins add accounts under **Pack roster** (including optional **AI key** per pup). Everyone changes their own password under **Your tag**; the optional **Study & AI scout API key** there also powers **Dig → AI scout**, **Reader → Study**, **Ask the guide**, and optional copilots (**Suggest tags**, **Sharpen query**, **Explain** failures).
 - **Walk the Trail** is a hands-on tour on **Sniff**: practice sniff/fetch, Fresh catches, Tag, then **Pack chat** (household channel, DMs, BugBot/FeatureCat).
 - Start or repeat it with **Walk the Trail** at the bottom of this page (the label says **Walk the Trail again** after you finish once).
 
@@ -36,6 +36,7 @@ You can sniff many times, fetch several books, then catalog when you are ready. 
 - When results appear, use **Filter results** if you want (for example EPUB only). Filtering only changes what you **see** — it does not delete matches.
 - Hints under the search box may show **sniffs left this hour** or **fetches left today** if the household sets limits (admins are not capped personally).
 - Your recent searches can autocomplete in the box (saved in this browser).
+- Optional: with an API key (or household Ollama / server sample model), **Sharpen query** suggests short keyword queries for your current sniff source — pick one, then sniff as usual.
 
 ## Page 4 — Dig for ideas
 
@@ -55,12 +56,13 @@ You can sniff many times, fetch several books, then catalog when you are ready. 
 - When the file is ready, BookPup puts it in **Kennel** → **Fresh catches** and shows a short on-screen note.
 - Watch progress on **Sniff** (bottom) or the **Fetch queue** tab: queued → running → done or failed.
 - If a download fails, try another row or another sniff source — online sources come and go.
+- Optional: on **Fetch queue** (or under a failed sniff message), **Explain this failure (AI)** summarizes what happened and suggests next steps (same optional AI setup as Study).
 - On some networks BookPup can try **Project Gutenberg** automatically when a bot says a title is not offered in the format you wanted.
 
 ## Page 6 — Catalog (tag) a book
 
 - Go to **Kennel** → **Fresh catches**. Each item is a download waiting for you to name and shelve it.
-- Open **Tag** (or **Tag this book**) — a compact dialog: set title, author, and tags; use **More details** for ISBN, series, and description; cover art and **Search Online** sit in the side column on wider screens.
+- Open **Tag** (or **Tag this book**) — a compact dialog: set title, author, and tags; use **More details** for ISBN, series, and description; cover art, optional **Suggest tags (AI)**, and **Search Online** sit in the side column on wider screens.
 - Save. The book moves to **Catalogued bones**. That is **cataloging**: it is on your shelf, searchable, and ready for **Read** or sharing.
 - **Toss** removes something from **Fresh catches** if you do not want it (simple confirm).
 - In **Catalogued bones**, **Edit tags** updates metadata; **Toss** needs you to type a short random phrase so deletes are deliberate.

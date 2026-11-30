@@ -1120,6 +1120,7 @@
             searchMsg.textContent = job.error || "Search failed";
             searchMsg.className = "bp-msg err";
           }
+          BP.copilot?.mountSearchErrorHelp?.(job);
         } else {
           hooks?.onProgress?.(job);
           if (searchMsg && (!hooks?.onProgress || !job.irc_status)) {
@@ -1770,6 +1771,7 @@
       searchMsg.textContent = "Waking IRC link…";
     }
     searchMsg.className = "bp-msg muted";
+    BP.copilot?.clearSearchErrorHelp?.();
     BP.markUxSniffStarted?.();
     if (filterInput) filterInput.value = "";
     resultRows = [];
@@ -1822,6 +1824,7 @@
       } else if (data.job.state === "error") {
         searchMsg.textContent = data.job.error || "Search failed";
         searchMsg.className = "bp-msg err";
+        BP.copilot?.mountSearchErrorHelp?.(data.job);
       } else {
         const pollMs =
           body.channel === "xdcc:index" ? 600 : body.channel === "soulseek:slskd" ? 1200 : 1500;

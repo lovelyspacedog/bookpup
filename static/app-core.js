@@ -232,6 +232,7 @@ window.BookPup = window.BookPup || {};
     await BP.loadSearchWorkspace();
     BP.clearSniffQueryInput();
     BP.loadAccountTab();
+    void BP.copilot?.refresh?.();
     if (BP.state.sessionAdmin) BP.loadAccountsTab();
     BP.loadIrcFeedFloor();
     if (!BP.state.ircPollTimer) BP.startIrcPoll();

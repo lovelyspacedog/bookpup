@@ -97,6 +97,7 @@
       await hydrateAccountStudyKeyForm();
       setAccountStudyKeyMsg(clearOnly ? "API key removed." : "API key saved on your account.", "info");
       BP.refreshGuideAskAvailability?.();
+      void BP.copilot?.refresh?.();
     } catch (err) {
       setAccountStudyKeyMsg(err.message || "Could not save key", "err");
     }

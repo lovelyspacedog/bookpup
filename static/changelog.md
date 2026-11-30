@@ -1,5 +1,11 @@
 # BookPup changelog
 
+## 1.8.43
+
+- **Kennel — Tag:** optional **Suggest tags (AI)** on Fresh catches (same API key / Ollama / server sample as Study).
+- **Sniff:** optional **Sharpen query** turns plain-language intent into IRC-friendly keywords for your sniff source.
+- **Fetch queue:** **Explain** on failed sniff/fetch jobs — plain-language summary and next steps from the job log.
+
 ## 1.8.42
 
 - **Fix — API:** `BP.api` JSON-stringifies object bodies (fixes **Ask the guide** `Expecting value…` parse error).
