@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.14
+
+- **Sniff/Fetch:** Queued and running downloads count toward each pup's kennel quota (staging bytes plus a declared reserve from offer size, or 64 MB when unknown); import sessions still reserve as before.
+
 ## 1.8.13
 
 - **Kennel/KOReader:** **Read** resumes EPUB/MOBI from wireless sync (% or KOReader CFI); saving position in the browser updates kosync for your e-reader without replacing your in-Kennel CFI scroll state.

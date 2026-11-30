@@ -22,7 +22,7 @@ BookPup’s everyday loop is four steps:
 | **Catalog** | Open **Tag this book**, fix title/author/cover, then save. The book moves to **Catalogued bones** — your real library shelf. Only catalogued books count toward your storage limit. |
 | **Read** | From **Catalogued bones**, choose **Read** to open the book here (or download to your device). |
 
-You can sniff many times, fetch several books, then catalog when you are ready. **Sniff** and **Fresh catches** do not use your quota; **Catalogued bones** do.
+You can sniff many times, fetch several books, then catalog when you are ready. **Catalogued bones** use your kennel quota. **Fresh catches** are not catalogued yet, but **queued or running fetches** reserve quota headroom until the job finishes or fails (so several big downloads cannot overrun your cap).
 
 ## Page 3 — Sniff for books
 
@@ -117,7 +117,7 @@ You can sniff many times, fetch several books, then catalog when you are ready. 
 - **Pack chat:** household channel and private messages. **Attach…** sends a **catalogued book** (recommend or **send copy**) or an **invite to your kennel** (the other pup accepts lend/give on the card). **Reply** on a line to thread; react with **paw**, **heart**, or **laugh**. **BookPup** holds scheduled-sniff alerts. **BugBot** and **FeatureCat** collect bug reports and feature ideas for admins (**Pack roster** → **Bug inbox** / **Feature inbox**). Failed fetches land in **Fetch fail inbox** (markdown log with Den chatter). Type **clear** in a bot thread to reset it. Green dot = pup online. This is not **Den chatter**.
 - **Your tag:** change display name or password (current password required).
 - **Pack roster** (admins): **Add pup**, set **Quota**, **Set login**, **Wipe**, or **Remove**. Passwords are reset, never displayed.
-- **Good habits:** only fetch what you may legally keep. Storage quota applies in **Catalogued bones**, not in **Fresh catches**. Online sources fail sometimes — retry or try another match. Soulseek uses one household identity — respect caps and ratio so the pack stays welcome. **What's new** is the version list; this guide is the walkthrough.
+- **Good habits:** only fetch what you may legally keep. Kennel quota covers **Catalogued bones**, in-flight **fetches**, and bulk **imports**. Online sources fail sometimes — retry or try another match. Soulseek uses one household identity — respect caps and ratio so the pack stays welcome. **What's new** is the version list; this guide is the walkthrough.
 
 ## Page 14 — Phone & home screen
 

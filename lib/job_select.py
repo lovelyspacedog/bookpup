@@ -7,11 +7,30 @@ from typing import Any
 from . import jobs
 from . import irc_targets
 from . import job_download
+from . import quota
 from . import soulseek_limits
+from .download_reserve import estimate_download_reserve_bytes
 from .irc_commands import resolve_download_command
 from .irc_worker import worker
 
 BATCH_MAX = 5
+
+
+def _queue_download(owner: str, **fields) -> dict:
+    reserve = int(fields.pop("quota_reserve_bytes", 0) or 0)
+    if reserve <= 0:
+        reserve = estimate_download_reserve_bytes(row=fields.get("_reserve_row"))
+    fields.pop("_reserve_row", None)
+    with quota.storage_transaction(owner):
+        quota.assert_download_can_fit(reserve, owner)
+        job = jobs.create_job(
+            "download",
+            owner=owner,
+            quota_reserve_bytes=reserve,
+            **fields,
+        )
+    worker.enqueue(job["id"])
+    return job
 
 
 def create_download_from_search(
@@ -45,17 +64,17 @@ def create_download_from_search(
         soulseek_limits.assert_download_allowed(owner)
         soulseek_limits.record_download(owner)
         cmd = command if command.strip() else "soulseek"
-        job = jobs.create_job(
-            "download",
+        reserve = estimate_download_reserve_bytes(row=row, soulseek=soulseek_blob)
+        job = _queue_download(
+            owner,
             command=cmd,
             channel=channel,
             title=title,
             parent_id=str(parent.get("id") or ""),
-            owner=owner,
             download_kind="soulseek",
             soulseek=soulseek_blob,
+            quota_reserve_bytes=reserve,
         )
-        worker.enqueue(job["id"])
         return job
 
     xdcc_blob = xdcc
@@ -72,17 +91,17 @@ def create_download_from_search(
     if xdcc_blob:
         irc_cmd = command if command.strip() else f"!xdcc #{xdcc_blob['slot']}"
         fields: dict[str, Any] = {"xdcc": xdcc_blob}
-        job = jobs.create_job(
-            "download",
+        reserve = estimate_download_reserve_bytes(row=row)
+        job = _queue_download(
+            owner,
             command=irc_cmd,
             channel=channel,
             title=title,
             parent_id=str(parent.get("id") or ""),
-            owner=owner,
             download_kind="xdcc",
+            quota_reserve_bytes=reserve,
             **fields,
         )
-        worker.enqueue(job["id"])
         return job
 
     irc_cmd, rewrite_hint, redirect = resolve_download_command(
@@ -101,14 +120,14 @@ def create_download_from_search(
         fields["fetch_redirect_target"] = redirect
     if rewrite_hint:
         fields["command_rewrite_hint"] = rewrite_hint
-    job = jobs.create_job(
-        "download",
+    reserve = estimate_download_reserve_bytes(row=row)
+    job = _queue_download(
+        owner,
         command=irc_cmd,
         channel=channel,
         title=title,
         parent_id=str(parent.get("id") or ""),
-        owner=owner,
+        quota_reserve_bytes=reserve,
         **fields,
     )
-    worker.enqueue(job["id"])
     return job

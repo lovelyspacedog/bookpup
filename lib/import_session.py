@@ -127,17 +127,18 @@ def create_session(parts: list[dict], *, kind: str = "calibre") -> dict:
 
     owner = user_paths.current_user()
     total = sum(int(row.get("size") or 0) for row in parts)
-    quota.assert_can_store(total, username=owner)
-    session_id = secrets.token_urlsafe(16)
-    base = _session_dir(session_id)
-    base.mkdir(parents=True, exist_ok=True)
-    manifest = {
-        "created": time.time(),
-        "kind": kind,
-        "owner": owner,
-        "parts": catalog,
-    }
-    _manifest_path(session_id).write_text(json.dumps(manifest, indent=2) + "\n")
+    with quota.storage_transaction(owner):
+        quota.assert_can_store(total, username=owner)
+        session_id = secrets.token_urlsafe(16)
+        base = _session_dir(session_id)
+        base.mkdir(parents=True, exist_ok=True)
+        manifest = {
+            "created": time.time(),
+            "kind": kind,
+            "owner": owner,
+            "parts": catalog,
+        }
+        _manifest_path(session_id).write_text(json.dumps(manifest, indent=2) + "\n")
     return {
         "session_id": session_id,
         "chunk_size": CHUNK_SIZE,

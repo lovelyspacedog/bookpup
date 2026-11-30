@@ -45,9 +45,27 @@ def _dcc_byte_cap_for_job(job: dict) -> int:
     owner = str(job.get("owner") or "").strip()
     cap = MAX_DCC_RECEIVE_BYTES
     if owner:
-        rem = int(quota.library_usage_for(owner).get("remaining_bytes") or 0)
+        rem = quota.remaining_for_download_job(owner, job)
         cap = min(cap, max(rem, 0))
     return cap
+
+
+def _commit_dcc_offer_size(job: dict, offer) -> None:
+    owner = str(job.get("owner") or "").strip()
+    if not owner:
+        return
+    try:
+        size = int(offer.size)
+    except (TypeError, ValueError):
+        return
+    if size <= 0:
+        return
+    job_id = str(job.get("id") or "")
+    with quota.storage_transaction(owner):
+        quota.assert_download_can_fit(size, owner, job_id=job_id)
+        fresh = jobs.load_job(job_id)
+        fresh["quota_reserve_bytes"] = min(size, MAX_DCC_RECEIVE_BYTES)
+        jobs.save_job(fresh)
 
 
 class IrcWorker:
@@ -609,6 +627,8 @@ class IrcWorker:
                             command=irc_cmd,
                             first_reason=str(exc),
                         )
+            job = jobs.load_job(job_id)
+            _commit_dcc_offer_size(job, offer)
             final = dest
             safe_name = offer.filename.replace('"', "").strip()
             if safe_name and "." in safe_name:

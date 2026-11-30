@@ -41,4 +41,4 @@ Production: unset all three; `/api/health` should show each mock `false`.
 
 ## Staging
 
-DCC drops live under `~/.config/bookpup/staging/` (24h TTL); not counted toward library quota until saved/registered.
+DCC drops live under `~/.config/bookpup/staging/` (24h TTL). **Queued/running fetches** count toward each pup's cap via on-disk staging bytes plus `quota_reserve_bytes` on the job (released when the job finishes, fails, or is cancelled). Catalogued library usage is unchanged until save/register.
