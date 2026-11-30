@@ -37,6 +37,29 @@ class DigAiParseTest(unittest.TestCase):
         self.assertEqual(warnings, [])
 
 
+class DigAiMergeTest(unittest.TestCase):
+    def test_merge_dedupes(self) -> None:
+        existing = [{"title": "Alpha", "authors": "A"}]
+        new_items = [
+            {"title": "Alpha", "authors": "A"},
+            {"title": "Beta", "authors": "B"},
+        ]
+        merged = dig_ai._merge_ai_items(existing, new_items, [])
+        self.assertEqual(len(merged), 2)
+        self.assertEqual(merged[1]["title"], "Beta")
+
+    def test_more_cap_warning(self) -> None:
+        with mock.patch.object(dig_ai, "api_key_configured", return_value=True):
+            with mock.patch.object(
+                dig_ai,
+                "_cached_items_for_user",
+                return_value=([{"title": f"T{i}"} for i in range(dig_ai.AI_MAX_TOTAL)], "Hi"),
+            ):
+                items, _intro, added, warnings = dig_ai.ai_picks_more("pup", [], [])
+        self.assertEqual(added, 0)
+        self.assertIn("ai_more_cap", warnings)
+
+
 class DigAiCacheTest(unittest.TestCase):
     def test_cache_roundtrip(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

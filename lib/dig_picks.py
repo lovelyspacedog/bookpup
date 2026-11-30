@@ -600,13 +600,15 @@ def build_dig_picks(username: str, *, search_fn: OlSearchFn | None = None) -> di
     warnings.extend(ol_warn)
     best_items, best_meta = bestseller_picks(owned)
 
-    from .dig_ai import ai_picks, api_key_configured
+    from .dig_ai import ai_more_available, ai_picks, api_key_configured
 
     ai_items: list[dict] = []
     ai_intro = ""
     if username and api_key_configured(username):
         ai_items, ai_intro, ai_warn = ai_picks(username, registered, owned)
         warnings.extend(ai_warn)
+
+    ai_has_key = bool(username) and api_key_configured(username)
 
     sections = [
         {
@@ -630,7 +632,8 @@ def build_dig_picks(username: str, *, search_fn: OlSearchFn | None = None) -> di
             "title": "AI scout (optional)",
             "items": ai_items,
             "intro_md": ai_intro,
-            "needs_key": not api_key_configured(username),
+            "needs_key": not ai_has_key,
+            "more_available": ai_more_available(username, len(ai_items)) if username else False,
         },
     ]
 
@@ -639,5 +642,24 @@ def build_dig_picks(username: str, *, search_fn: OlSearchFn | None = None) -> di
         "generated_at": _now_iso(),
         "sections": sections,
         "warnings": warnings,
-        "ai_configured": bool(username) and api_key_configured(username),
+        "ai_configured": ai_has_key,
+    }
+
+
+def build_dig_ai_more(username: str) -> dict[str, Any]:
+    from .dig_ai import ai_more_available, ai_picks_more, api_key_configured
+
+    if not username or not api_key_configured(username):
+        return {"ok": False, "error": "API key not set on this account"}
+
+    registered = [row for row in list_registered_items() if is_registered(row)]
+    owned = _owned_titles(registered)
+    items, intro_md, added, warnings = ai_picks_more(username, registered, owned)
+    return {
+        "ok": True,
+        "items": items,
+        "intro_md": intro_md,
+        "added": added,
+        "warnings": warnings,
+        "more_available": ai_more_available(username, len(items)),
     }

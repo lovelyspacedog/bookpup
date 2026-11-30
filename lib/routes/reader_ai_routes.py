@@ -25,10 +25,18 @@ def route_summarize(handler: RequestHandler, path: str, body: dict) -> None:
         item_id, file_path, view_fmt = reader_ai_paths(path, "/ai/summarize")
         if "format" not in body:
             body = {**body, "format": view_fmt}
-        excerpt_key, excerpt, _n = reader_ai.excerpt_from_request(file_path, body)
+        excerpt_key, excerpt, _n, scope, truncated = reader_ai.excerpt_from_request(
+            file_path, body, username=handler._current_user
+        )
         client = f"{handler.client_address[0]}:{handler.headers.get('Authorization', '')[:12]}"
         out = reader_ai.summarize(
-            item_id, excerpt_key, excerpt, client_key=client, username=handler._current_user
+            item_id,
+            excerpt_key,
+            excerpt,
+            client_key=client,
+            username=handler._current_user,
+            scope=scope,
+            truncated=truncated,
         )
         handler.send_json(200, out)
     except PermissionError as exc:
@@ -48,7 +56,9 @@ def route_ask(handler: RequestHandler, path: str, body: dict) -> None:
         item_id, file_path, view_fmt = reader_ai_paths(path, "/ai/ask")
         if "format" not in body:
             body = {**body, "format": view_fmt}
-        excerpt_key, excerpt, _n = reader_ai.excerpt_from_request(file_path, body)
+        excerpt_key, excerpt, _n, scope, truncated = reader_ai.excerpt_from_request(
+            file_path, body, username=handler._current_user
+        )
         history = body.get("history")
         if history is not None and not isinstance(history, list):
             raise ValueError("history must be a list")
@@ -61,6 +71,8 @@ def route_ask(handler: RequestHandler, path: str, body: dict) -> None:
             history if isinstance(history, list) else None,
             client_key=client,
             username=handler._current_user,
+            scope=scope,
+            truncated=truncated,
         )
         handler.send_json(200, out)
     except PermissionError as exc:

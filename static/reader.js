@@ -30,6 +30,7 @@
   const studySaveKeyBtn = document.getElementById("reader-study-save-key");
   const studyLocalDisclaimer = document.getElementById("reader-study-local-disclaimer");
   const studyFooterHint = document.getElementById("reader-study-footer-hint");
+  const studyWholeBook = document.getElementById("reader-study-whole-book");
   const CSRF = { "X-Bookpup": "1" };
 
   let activeBook = null;
@@ -126,6 +127,15 @@
     return activeItemId ? STUDY_SESSION_PREFIX + activeItemId : null;
   }
 
+  function studyScope() {
+    return studyWholeBook?.checked ? "whole" : "section";
+  }
+
+  function syncStudySummarizeLabel() {
+    if (!studySummarize) return;
+    studySummarize.textContent = studyScope() === "whole" ? "Summarize book" : "Summarize section";
+  }
+
   function persistStudySession() {
     const key = studySessionKey();
     if (!key) return;
@@ -133,6 +143,7 @@
     if (!ctx) return;
     const payload = {
       ctx,
+      scope: studyScope(),
       summary: studySummary?.textContent?.trim() || "",
       history: studyHistory.slice(),
       ts: Date.now(),
@@ -162,13 +173,18 @@
     }
     const ctx = aiContextPayload();
     if (!ctx || !data.ctx || ctx.format !== data.ctx.format) return false;
-    if (ctx.format === "epub") {
-      if (ctx.spine_index !== data.ctx.spine_index) return false;
-    } else if (ctx.format === "txt") {
-      const len = activeTxtLength || 1;
-      if (Math.abs((ctx.offset || 0) - (data.ctx.offset || 0)) > len * 0.05) return false;
-    } else {
-      return false;
+    const savedScope = data.scope === "whole" ? "whole" : "section";
+    if (studyWholeBook) studyWholeBook.checked = savedScope === "whole";
+    syncStudySummarizeLabel();
+    if (savedScope !== "whole") {
+      if (ctx.format === "epub") {
+        if (ctx.spine_index !== data.ctx.spine_index) return false;
+      } else if (ctx.format === "txt") {
+        const len = activeTxtLength || 1;
+        if (Math.abs((ctx.offset || 0) - (data.ctx.offset || 0)) > len * 0.05) return false;
+      } else {
+        return false;
+      }
     }
     if (data.summary && studySummary) {
       studySummary.textContent = data.summary;
@@ -1009,7 +1025,7 @@
       {
         method: "POST",
         headers: { ...authHeaders(authHeader), "Content-Type": "application/json" },
-        body: JSON.stringify({ ...ctx, ...body }),
+        body: JSON.stringify({ ...ctx, scope: studyScope(), ...body }),
       }
     );
     const data = await res.json().catch(() => ({}));
@@ -1021,10 +1037,15 @@
     if (studyBusy || !activeItemId) return;
     setStudyBusy(true);
     if (studyStatus) {
+      const whole = studyScope() === "whole";
       studyStatus.textContent =
         studyProvider() === "local"
-          ? "Loading sample model / summarizing (may take 1–2 min on first use)…"
-          : "Summarizing section…";
+          ? whole
+            ? "Loading sample model / summarizing book (capped)…"
+            : "Loading sample model / summarizing (may take 1–2 min on first use)…"
+          : whole
+            ? "Summarizing book (may take a while)…"
+            : "Summarizing section…";
     }
     try {
       const data = await postReaderAi("/ai/summarize", authHeader, {});
@@ -1033,7 +1054,9 @@
         studySummary.classList.remove("hidden");
       }
       if (studyStatus) {
-        studyStatus.textContent = data.cached ? "Loaded cached summary." : "Summary ready.";
+        let note = data.cached ? "Loaded cached summary." : "Summary ready.";
+        if (data.truncated) note += " (book text was capped to fit the model.)";
+        studyStatus.textContent = note;
       }
       persistStudySession();
     } catch (err) {
@@ -1065,7 +1088,11 @@
       studyHistory.push({ role: "user", content: q });
       studyHistory.push({ role: "assistant", content: answer });
       studyQuestion.value = "";
-      if (studyStatus) studyStatus.textContent = data.cached ? "Cached answer." : "Answer ready.";
+      if (studyStatus) {
+        let note = data.cached ? "Cached answer." : "Answer ready.";
+        if (data.truncated) note += " (book text was capped.)";
+        studyStatus.textContent = note;
+      }
       persistStudySession();
     } catch (err) {
       if (studyStatus) studyStatus.textContent = err.message || String(err);
@@ -1169,6 +1196,11 @@
   studyOpenaiModel?.addEventListener("input", () => {
     studyOpenaiModel.dataset.userTouched = "1";
   });
+  studyWholeBook?.addEventListener("change", () => {
+    syncStudySummarizeLabel();
+    persistStudySession();
+  });
+  syncStudySummarizeLabel();
   studySaveKeyBtn?.addEventListener("click", () => {
     if (studyStatus) studyStatus.textContent = "Saving…";
     void saveStudySettings(activeAuthHeader)

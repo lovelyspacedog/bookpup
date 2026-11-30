@@ -8,7 +8,7 @@ import secrets
 import sys
 from pathlib import Path
 
-VERSION = "1.8.34"
+VERSION = "1.8.36"
 CONFIG_DIR = Path.home() / ".config" / "bookpup"
 CONFIG_FILE = CONFIG_DIR / "config.json"
 JOBS_DIR = CONFIG_DIR / "jobs"
@@ -99,6 +99,7 @@ def load_config() -> dict:
     config.setdefault("ai_listen_port", 18479)
     config.setdefault("ai_n_ctx", 4096)
     config.setdefault("ai_max_input_chars", 4500)
+    config.setdefault("ai_max_whole_book_chars", 100_000)
     config.setdefault("ai_max_output_tokens", 512)
     config.setdefault("ai_prompt_version", 1)
     config.setdefault("study_openai_default_model", "gpt-4o-mini")

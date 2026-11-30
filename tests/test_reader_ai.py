@@ -4,6 +4,13 @@ from unittest import mock
 from lib import epub_text, reader_ai
 
 
+class ReaderAiScopeTest(unittest.TestCase):
+    def test_study_scope_whole(self) -> None:
+        self.assertEqual(reader_ai._study_scope({"scope": "whole"}), "whole")
+        self.assertEqual(reader_ai._study_scope({"scope": "ebook"}), "whole")
+        self.assertEqual(reader_ai._study_scope({}), "section")
+
+
 class ReaderAiTest(unittest.TestCase):
     def test_cache_key_stable(self) -> None:
         with mock.patch(

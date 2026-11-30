@@ -43,7 +43,7 @@ You can sniff many times, fetch several books, then catalog when you are ready. 
 - **From your kennel** — more by authors, tags, and series you already tagged.
 - **Along the trail** — related titles from Open Library (needs the server online); short descriptions when available.
 - **Popular on the trail** — bundled list plus optional auto-refresh: set `dig_bestsellers_url` in server config to an HTTPS JSON feed (same shape as `static/data/dig-bestsellers.json`).
-- **AI scout (optional)** — extra picks powered by your own **per-account API key** (OpenAI `sk-…` or xAI `xai-…`). Skip it if you do not use API keys; the other Dig pills are unchanged. Save the key on the **AI scout** pill or in optional Reader **Study**; billing is on your provider account. The intro above the list supports short markdown formatting (paragraphs, bullets, **bold**).
+- **AI scout (optional)** — extra picks powered by your own **per-account API key** (OpenAI `sk-…` or xAI `xai-…`). Skip it if you do not use API keys; the other Dig pills are unchanged. Save the key on the **AI scout** pill or in optional Reader **Study**; billing is on your provider account. The intro above the list supports short markdown formatting (paragraphs, bullets, **bold**). **More recommendations** asks the model for another batch (about 8 at a time, 24 max) without repeating earlier picks.
 - Short descriptions show on the card; tap **More** to open the full blurb in a dialog (with **Sniff this** there too).
 - Each row has **Sniff this** — jumps to **Sniff** and runs that query. **In kennel** means you already have a close match catalogued.
 
@@ -73,7 +73,7 @@ You can sniff many times, fetch several books, then catalog when you are ready. 
 - **Catalogued bones** → **Read** opens the book in the browser (common types work directly; some older formats are converted once on the server).
 - **Cover** shows the jacket. Reading position and in-book bookmarks sync to your account on the server.
 - Comic-style books (CBZ and similar) can use **Dual page** (**D** on a keyboard, or the toolbar button). In dual view, click a page or press **1** / **2** (or **[** / **]**) to choose which page zoom and pan apply to — the active page gets a thin outline. **+** / **−** zoom; arrow keys pan when zoomed. Preference is remembered on this device.
-- **Study (optional)** (EPUB/TXT): press **S** to open it; **Escape** closes it before closing the book. You can read normally without ever opening Study. To use it, paste your own API key (OpenAI or xAI) or try the weak **server sample model** on the VPS — the sample is for a quick taste only. **Copy study notes** includes where you were reading; reopening Study on the same section can pick up your last notes.
+- **Study (optional)** (EPUB/TXT): press **S** to open it; **Escape** closes it before closing the book. You can read normally without ever opening Study. To use it, paste your own API key (OpenAI or xAI) or try the weak **server sample model** on the VPS — the sample is for a quick taste only. Default **Summarize** / **Ask** use the **current section**; check **Send entire ebook** to ship the whole book (capped, uses more tokens — best with your own API key). **Copy study notes** includes where you were reading; reopening Study on the same section can pick up your last notes.
 
 ## Page 8 — Save a search list
 

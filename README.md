@@ -119,7 +119,7 @@ python3 -m unittest discover -s tests -v
 python3 scripts/e2e_browser.py   # optional; needs playwright
 ```
 
-Optional Calibre bundle: `scripts/install_calibre.sh`. **Study** (optional reader Q&A/summary — not required to read): each user *may* save an **OpenAI/xAI API key** in the Study panel (`GET/POST /api/study/settings`; key stored per account in `accounts.json`). The same optional key powers **Dig → AI scout (optional)**. Optional `study_openai_default_model` / `study_openai_base_url` in `config.json`. The on-VPS **llama** sample via `scripts/install_reader_ai.sh` remains a weak demo only.
+Optional Calibre bundle: `scripts/install_calibre.sh`. **Study** (optional reader Q&A/summary — not required to read): each user *may* save an **OpenAI/xAI API key** in the Study panel (`GET/POST /api/study/settings`; key stored per account in `accounts.json`). The same optional key powers **Dig → AI scout (optional)**. Default Study uses the current section; optional **Send entire ebook** sends capped full-book text (`ai_max_whole_book_chars`, default 100000). Optional `study_openai_default_model` / `study_openai_base_url` in `config.json`. The on-VPS **llama** sample via `scripts/install_reader_ai.sh` remains a weak demo only.
 
 ## HTTP API (summary)
 
@@ -128,7 +128,7 @@ Authenticated unless noted. Full handlers live under `lib/routes/`.
 | Area | Endpoints |
 |------|-----------|
 | Auth | `POST /api/login`, `GET /api/session`, `POST /api/logout`, `POST /api/account`, `GET /api/account/wipe-preview`, `POST /api/account/wipe` |
-| Search | `POST /api/search`, `GET /api/jobs/{id}`, `POST /api/jobs/{searchId}/select`, batch select, `GET /api/dig-picks` (Dig tab taste picks) |
+| Search | `POST /api/search`, `GET /api/jobs/{id}`, `POST /api/jobs/{searchId}/select`, batch select, `GET /api/dig-picks`, `POST /api/dig-picks/ai-more` (Dig tab taste picks; optional AI scout “more”) |
 | IRC | `GET /api/irc/feed`, `GET /api/irc/targets`, `POST /api/irc/chat`, `POST /api/irc/disconnect` |
 | Library | `GET/POST/DELETE /api/library…`, upload, export, reader, send-to-user, `GET/POST /api/library/{id}/sideload` (format picker + one-time link), custom shelves `GET/POST/PATCH/DELETE /api/library/shelves`, `PUT /api/library/shelves/{id}/items`, whole-kennel `/api/library/shares…`, OPDS `/opds/catalog` |
 | Admin | accounts CRUD, digest, backup |

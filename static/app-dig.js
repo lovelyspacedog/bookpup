@@ -34,6 +34,12 @@
     if (code.startsWith("ai_error:")) {
       return code.slice("ai_error:".length);
     }
+    if (code === "ai_more_cap") {
+      return "AI scout list is full for now (24 picks cap).";
+    }
+    if (code === "ai_more_empty") {
+      return "No new AI picks that round — try again later.";
+    }
     return "";
   }
 
@@ -238,6 +244,110 @@
     segNav.hidden = sections.length < 2;
   }
 
+  function appendAiMoreButton(wrap, section) {
+    if (section.id !== "ai" || !section.more_available || section.needs_key) return;
+    wrap.querySelector(".bp-dig-ai-more-row")?.remove();
+    const foot = document.createElement("p");
+    foot.className = "bp-dig-ai-more-row";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "bp-btn bp-dig-ai-more";
+    btn.textContent = "More recommendations";
+    btn.addEventListener("click", () => void loadDigAiMore(btn));
+    foot.appendChild(btn);
+    wrap.appendChild(foot);
+  }
+
+  function syncAiSegmentCount(count) {
+    segNav?.querySelectorAll(".bp-dig-seg").forEach((btn) => {
+      if (btn.dataset.digSection !== "ai") return;
+      const label = "AI scout (optional)";
+      btn.textContent = count ? label + " (" + count + ")" : label;
+    });
+  }
+
+  function patchAiSection(section) {
+    const wrap = root?.querySelector('[data-dig-section="ai"]');
+    if (!wrap) return;
+    const introMd = String(section.intro_md || "").trim();
+    let introEl = wrap.querySelector(".bp-dig-section__intro");
+    if (introMd) {
+      if (!introEl) {
+        introEl = document.createElement("div");
+        introEl.className = "bp-dig-section__intro bp-prose";
+        wrap.insertBefore(introEl, wrap.firstChild?.nextSibling || null);
+      }
+      if (typeof BP.formatChangelog === "function") {
+        introEl.innerHTML = BP.formatChangelog(introMd);
+      } else {
+        introEl.textContent = introMd;
+      }
+    }
+    wrap.querySelectorAll(":scope > p.muted").forEach((el) => el.remove());
+    let list = wrap.querySelector(".bp-dig-list");
+    const items = section.items || [];
+    if (!items.length) {
+      if (list) list.remove();
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "Nothing here yet.";
+      wrap.insertBefore(empty, wrap.querySelector(".bp-dig-ai-more-row"));
+    } else {
+      if (!list) {
+        list = document.createElement("div");
+        list.className = "bp-dig-list";
+        const moreRow = wrap.querySelector(".bp-dig-ai-more-row");
+        wrap.insertBefore(list, moreRow || null);
+      }
+      list.innerHTML = "";
+      items.forEach((item) => list.appendChild(renderRow(item)));
+    }
+    appendAiMoreButton(wrap, section);
+    syncAiSegmentCount(items.length);
+  }
+
+  async function loadDigAiMore(btn) {
+    const prev = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Fetching…";
+    setMsg("", "");
+    let data;
+    try {
+      data = await BP.api("/api/dig-picks/ai-more", {
+        method: "POST",
+        body: {},
+        signal: AbortSignal.timeout(60000),
+      });
+      const section = {
+        id: "ai",
+        title: "AI scout (optional)",
+        items: data.items || [],
+        intro_md: data.intro_md || "",
+        needs_key: false,
+        more_available: !!data.more_available,
+      };
+      patchAiSection(section);
+      const warnLines = (data.warnings || []).map(warningCopy).filter(Boolean);
+      const added = data.added | 0;
+      if (added > 0) {
+        setMsg("Added " + added + " pick" + (added === 1 ? "" : "s") + ".", "info");
+      } else if (warnLines.length) {
+        setMsg(warnLines.join(" "), "info");
+      }
+    } catch (err) {
+      setMsg(err.message || "Could not fetch more picks", "err");
+      btn.disabled = false;
+      btn.textContent = prev;
+      return;
+    }
+    btn.disabled = false;
+    btn.textContent = prev;
+    const wrap = root?.querySelector('[data-dig-section="ai"]');
+    if (!data?.more_available) {
+      wrap?.querySelector(".bp-dig-ai-more-row")?.remove();
+    }
+  }
+
   function renderSection(section) {
     const wrap = document.createElement("section");
     wrap.className = "bp-dig-section" + (section.id ? " bp-dig-section--" + section.id : "");
@@ -276,6 +386,7 @@
       items.forEach((item) => list.appendChild(renderRow(item)));
       wrap.appendChild(list);
     }
+    appendAiMoreButton(wrap, section);
     if (section.id === "bestsellers" && section.meta) {
       const foot = document.createElement("p");
       foot.className = "muted bp-dig-foot";

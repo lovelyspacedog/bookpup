@@ -31,11 +31,26 @@ def _config_ai(username: str | None = None) -> dict:
     return {
         "n_ctx": int(cfg.get("ai_n_ctx") or 4096),
         "max_input_chars": int(cfg.get("ai_max_input_chars") or 4500),
+        "max_whole_book_chars": int(cfg.get("ai_max_whole_book_chars") or 100_000),
         "max_output_tokens": int(cfg.get("ai_max_output_tokens") or 512),
         "prompt_version": int(cfg.get("ai_prompt_version") or 1),
         "model_id": model_id,
         "provider": study_settings.provider_for(username) if username else "local",
     }
+
+
+def _study_scope(body: dict) -> str:
+    scope = str(body.get("scope") or "section").strip().lower()
+    if scope in ("whole", "book", "ebook", "entire"):
+        return "whole"
+    return "section"
+
+
+def _whole_book_char_limit(cfg: dict, username: str) -> int:
+    cap = int(cfg.get("max_whole_book_chars") or 100_000)
+    if username and study_settings.provider_for(username) == "openai":
+        return max(epub_text.MIN_EXCERPT_CHARS * 2, cap)
+    return _excerpt_char_limit(cfg)
 
 
 def _excerpt_char_limit(cfg: dict) -> int:
@@ -132,9 +147,12 @@ def _chat(
 def excerpt_from_request(
     file_path: Path,
     body: dict,
-) -> tuple[str, str, int]:
+    *,
+    username: str | None = None,
+) -> tuple[str, str, int, str, bool]:
     fmt = str(body.get("format") or file_path.suffix.lstrip(".")).lower()
-    cfg = _config_ai()
+    cfg = _config_ai(username)
+    scope = _study_scope(body)
     spine_index = body.get("spine_index")
     if spine_index is not None:
         spine_index = int(spine_index)
@@ -142,18 +160,25 @@ def excerpt_from_request(
     offset = body.get("offset")
     if offset is not None:
         offset = int(offset)
-    max_chars = _excerpt_char_limit(cfg)
-    key, text, n = epub_text.extract_excerpt(
+    max_chars = (
+        _whole_book_char_limit(cfg, str(username or ""))
+        if scope == "whole"
+        else _excerpt_char_limit(cfg)
+    )
+    key, text, n, truncated = epub_text.extract_excerpt(
         file_path,
         fmt,
         spine_index=spine_index,
         href=href,
         offset=offset,
         max_chars=max_chars,
+        scope=scope,
     )
     if n < epub_text.MIN_EXCERPT_CHARS:
+        if scope == "whole":
+            raise ValueError("Not enough text in this book to summarize")
         raise ValueError("Not enough text in this section to summarize")
-    return key, text, n
+    return key, text, n, scope, truncated
 
 
 SUMMARIZE_SYSTEM = (
@@ -162,11 +187,35 @@ SUMMARIZE_SYSTEM = (
     "Do not invent plot beyond the excerpt."
 )
 
+SUMMARIZE_WHOLE_SYSTEM = (
+    "You summarize ebooks for a reader. Use ONLY the book text below "
+    "(it may be truncated at the end). Output: (1) concise plot/themes outline, "
+    "(2) major characters or ideas, (3) 2-4 sentence takeaway. "
+    "Say if something may lie beyond the truncated portion."
+)
+
 ASK_SYSTEM = (
     "You answer reading-comprehension questions. Use ONLY the excerpt below. "
     "If the answer is not supported by the excerpt, say you cannot tell from this section. "
     "Keep answers concise."
 )
+
+ASK_WHOLE_SYSTEM = (
+    "You answer questions about an ebook. Use ONLY the book text below "
+    "(it may be truncated). If the answer is not in the text provided, say so. "
+    "Keep answers concise."
+)
+
+
+def _study_meta(
+    excerpt_key: str, excerpt: str, scope: str, truncated: bool
+) -> dict:
+    return {
+        "excerpt_chars": len(excerpt),
+        "chapter_key": excerpt_key,
+        "scope": scope,
+        "truncated": bool(truncated),
+    }
 
 
 def summarize(
@@ -176,35 +225,31 @@ def summarize(
     *,
     client_key: str,
     username: str,
+    scope: str = "section",
+    truncated: bool = False,
 ) -> dict:
     require_study_ready(username)
     check_rate_limit(client_key)
     cfg = _config_ai(username)
     kh = cache_key(item_id, excerpt_key, "summarize", username=username)
+    meta = _study_meta(excerpt_key, excerpt, scope, truncated)
     cached = _cache_read(kh)
     if cached:
-        return {
-            "ok": True,
-            "summary": cached,
-            "cached": True,
-            "excerpt_chars": len(excerpt),
-            "chapter_key": excerpt_key,
-        }
+        return {"ok": True, "summary": cached, "cached": True, **meta}
+    whole = scope == "whole"
+    sys_msg = SUMMARIZE_WHOLE_SYSTEM if whole else SUMMARIZE_SYSTEM
+    label = "Book text" if whole else "Excerpt"
+    ask = "Summarize this book." if whole else "Summarize this section."
     messages = [
-        {"role": "system", "content": SUMMARIZE_SYSTEM},
-        {"role": "user", "content": f"Excerpt:\n\n{excerpt}\n\nSummarize this section."},
+        {"role": "system", "content": sys_msg},
+        {"role": "user", "content": f"{label}:\n\n{excerpt}\n\n{ask}"},
     ]
-    summary = _chat(
-        username, messages, max_tokens=cfg["max_output_tokens"], timeout=180.0
-    )
+    max_out = int(cfg["max_output_tokens"])
+    if whole:
+        max_out = min(max(max_out, 768), 4096)
+    summary = _chat(username, messages, max_tokens=max_out, timeout=240.0 if whole else 180.0)
     _cache_write(kh, summary)
-    return {
-        "ok": True,
-        "summary": summary,
-        "cached": False,
-        "excerpt_chars": len(excerpt),
-        "chapter_key": excerpt_key,
-    }
+    return {"ok": True, "summary": summary, "cached": False, **meta}
 
 
 def ask(
@@ -216,6 +261,8 @@ def ask(
     *,
     client_key: str,
     username: str,
+    scope: str = "section",
+    truncated: bool = False,
 ) -> dict:
     require_study_ready(username)
     check_rate_limit(client_key)
@@ -231,17 +278,15 @@ def ask(
         f"ask:{hashlib.sha256(q.encode()).hexdigest()[:16]}",
         username=username,
     )
+    meta = _study_meta(excerpt_key, excerpt, scope, truncated)
     cached = _cache_read(kh)
     if cached:
-        return {
-            "ok": True,
-            "answer": cached,
-            "cached": True,
-            "excerpt_chars": len(excerpt),
-            "chapter_key": excerpt_key,
-        }
+        return {"ok": True, "answer": cached, "cached": True, **meta}
+    whole = scope == "whole"
+    sys_msg = ASK_WHOLE_SYSTEM if whole else ASK_SYSTEM
+    label = "Book text" if whole else "Excerpt"
     messages: list[dict] = [
-        {"role": "system", "content": ASK_SYSTEM + f"\n\nExcerpt:\n\n{excerpt}"},
+        {"role": "system", "content": sys_msg + f"\n\n{label}:\n\n{excerpt}"},
     ]
     for turn in (history or [])[-2:]:
         role = str(turn.get("role") or "user")
@@ -251,20 +296,17 @@ def ask(
         if content:
             messages.append({"role": role, "content": content})
     messages.append({"role": "user", "content": q})
+    max_out = int(cfg["max_output_tokens"])
+    if whole:
+        max_out = min(max(max_out, 512), 4096)
     answer = _chat(
         username,
         messages,
-        max_tokens=min(384, cfg["max_output_tokens"]),
-        timeout=180.0,
+        max_tokens=max_out if whole else min(384, max_out),
+        timeout=240.0 if whole else 180.0,
     )
     _cache_write(kh, answer)
-    return {
-        "ok": True,
-        "answer": answer,
-        "cached": False,
-        "excerpt_chars": len(excerpt),
-        "chapter_key": excerpt_key,
-    }
+    return {"ok": True, "answer": answer, "cached": False, **meta}
 
 
 def status(username: str | None = None) -> dict:
@@ -274,8 +316,11 @@ def status(username: str | None = None) -> dict:
         row = dict(local)
         row["ok"] = True
         return row
+    cfg = _config_ai(name)
     out = study_settings.public_settings(name)
     out["ready"] = study_settings.study_ready(name)
+    out["study_section_max_chars"] = _excerpt_char_limit(cfg)
+    out["study_whole_max_chars"] = _whole_book_char_limit(cfg, name)
     out["queue_busy"] = local.get("queue_busy", False)
     out["local"] = {
         "enabled": local.get("enabled"),

@@ -57,6 +57,14 @@ class EpubTextTest(unittest.TestCase):
         _key, text, _n = epub_text.extract_epub_chapter(self.tmp, spine_index=1)
         self.assertIn("Beta", text)
 
+    def test_epub_whole(self) -> None:
+        _key, text, n, truncated = epub_text.extract_epub_whole(self.tmp, max_chars=50000)
+        self.assertEqual(_key, "epub:whole")
+        self.assertIn("Alpha", text)
+        self.assertIn("Beta", text)
+        self.assertGreaterEqual(n, epub_text.MIN_EXCERPT_CHARS)
+        self.assertFalse(truncated)
+
     def test_txt_window(self) -> None:
         p = self.tmp.with_suffix(".txt")
         body = "A" * 5000 + "MARKER" + "B" * 5000

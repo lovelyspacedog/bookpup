@@ -14,8 +14,9 @@ from .core import CONFIG_DIR
 CACHE_DIR = CONFIG_DIR / "dig_picks_cache"
 CACHE_TTL_SECONDS = 6 * 3600
 
-AI_MAX = 8
-AI_CACHE_VERSION = 1
+AI_MAX_BATCH = 8
+AI_MAX_TOTAL = 24
+AI_CACHE_VERSION = 2
 DIG_AI_TIMEOUT = 28.0
 DIG_AI_MAX_TOKENS = 1400
 
@@ -102,13 +103,29 @@ def _parse_ai_payload(text: str) -> dict[str, Any]:
     return data
 
 
-def _read_ai_cache(username: str, fingerprint: str) -> tuple[list[dict], str] | None:
+def _title_excluded(title: str, exclude: list[str]) -> bool:
+    from .title_match import titles_likely_same
+
+    t = str(title or "").strip()
+    if not t:
+        return True
+    return any(titles_likely_same(t, str(x or "")) for x in exclude)
+
+
+def _read_ai_cache_file(username: str) -> dict[str, Any] | None:
     path = _ai_cache_path(username)
     if not path.is_file():
         return None
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _read_ai_cache(username: str, fingerprint: str) -> tuple[list[dict], str] | None:
+    data = _read_ai_cache_file(username)
+    if data is None:
         return None
     ts = float(data.get("cached_at") or 0)
     if time.time() - ts > CACHE_TTL_SECONDS:
@@ -141,7 +158,11 @@ def _write_ai_cache(
 
 
 def _books_from_payload(
-    data: dict[str, Any], owned: list[str]
+    data: dict[str, Any],
+    owned: list[str],
+    *,
+    exclude: list[str] | None = None,
+    max_items: int = AI_MAX_BATCH,
 ) -> tuple[str, list[dict]]:
     from . import dig_picks
 
@@ -149,13 +170,17 @@ def _books_from_payload(
     books = data.get("books") or data.get("items") or []
     if not isinstance(books, list):
         books = []
+    skip = list(owned)
+    if exclude:
+        skip.extend(str(t or "").strip() for t in exclude if str(t or "").strip())
     items: list[dict] = []
     for row in books:
         if not isinstance(row, dict):
             continue
         title = str(row.get("title") or "").strip()
-        if not title or dig_picks.in_kennel(title, owned):
+        if not title or dig_picks.in_kennel(title, owned) or _title_excluded(title, skip):
             continue
+        skip.append(title)
         authors = str(row.get("authors") or "").strip()
         reason = str(row.get("reason") or "AI scout pick").strip()
         desc = str(row.get("description") or "").strip() or None
@@ -171,9 +196,105 @@ def _books_from_payload(
                 description=desc,
             )
         )
-        if len(items) >= AI_MAX:
+        if len(items) >= max(1, int(max_items)):
             break
     return intro, items
+
+
+def _merge_ai_items(
+    existing: list[dict], new_items: list[dict], owned: list[str]
+) -> list[dict]:
+    seen: list[str] = list(owned)
+    for row in existing:
+        t = str(row.get("title") or "").strip()
+        if t:
+            seen.append(t)
+    merged = list(existing)
+    for row in new_items:
+        if len(merged) >= AI_MAX_TOTAL:
+            break
+        title = str(row.get("title") or "").strip()
+        if not title or _title_excluded(title, seen):
+            continue
+        seen.append(title)
+        merged.append(row)
+    return merged
+
+
+def _cached_items_for_user(username: str, fingerprint: str) -> tuple[list[dict], str]:
+    cached = _read_ai_cache(username, fingerprint)
+    if cached is not None:
+        return cached[0], cached[1]
+    data = _read_ai_cache_file(username)
+    if not data:
+        return [], ""
+    if str(data.get("taste_fingerprint") or "") != fingerprint:
+        return [], ""
+    intro = str(data.get("intro_md") or "").strip()
+    items = data.get("items")
+    if not isinstance(items, list):
+        return [], intro
+    return list(items), intro
+
+
+def _fetch_ai_batch(
+    username: str,
+    registered: list[dict],
+    owned: list[str],
+    *,
+    exclude: list[str],
+    include_intro: bool,
+    max_items: int,
+) -> tuple[str, list[dict]]:
+    key = study_settings.openai_api_key_for(username)
+    if not key:
+        raise PermissionError("API key not set")
+
+    taste = _taste_narrative(registered, owned)
+    intro_rule = (
+        '"intro": "markdown string (short paragraphs, optional **bold**, optional - bullet lines)", '
+        if include_intro
+        else '"intro": "" (leave empty on follow-up batches), '
+    )
+    exclude_block = ""
+    if exclude:
+        sample = exclude[:40]
+        exclude_block = (
+            "Do not recommend any of these titles (already owned or already suggested): "
+            + "; ".join(sample)
+            + ".\n"
+        )
+    system = (
+        "You are a librarian assistant for a household e-book app. "
+        "Respond with a single JSON object only — no markdown outside JSON. "
+        f'Schema: {{{intro_rule}'
+        '"books": [{"title": "...", "authors": "...", "reason": "one short line", '
+        '"description": "2-4 sentences"}]}. '
+        f"Recommend up to {max_items} books they do not already own. "
+        "Use real, published titles. Prefer variety beyond prior suggestions."
+    )
+    user = exclude_block + f"Reader taste:\n{taste}"
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    reader_ai.check_rate_limit(f"dig-ai:{username}")
+    model = study_settings.effective_model_for(username)
+    raw = openai_chat.chat(
+        messages,
+        api_key=key,
+        model=model,
+        max_tokens=DIG_AI_MAX_TOKENS,
+        timeout=DIG_AI_TIMEOUT,
+    )
+    data = _parse_ai_payload(raw)
+    intro_md, items = _books_from_payload(
+        data, owned, exclude=exclude, max_items=max_items
+    )
+    if items:
+        from . import dig_picks
+
+        dig_picks._attach_pick_blurbs(items, max_lookups=4, allow_network=False)
+    if not include_intro:
+        intro_md = ""
+    return intro_md, items
 
 
 def ai_picks(
@@ -189,34 +310,15 @@ def ai_picks(
     if cached is not None:
         return cached[0], cached[1], warnings
 
-    taste = _taste_narrative(registered, owned)
-    system = (
-        "You are a librarian assistant for a household e-book app. "
-        "Respond with a single JSON object only — no markdown outside JSON. "
-        'Schema: {"intro": "markdown string (short paragraphs, optional **bold**, optional - bullet lines)", '
-        '"books": [{"title": "...", "authors": "...", "reason": "one short line", '
-        '"description": "2-4 sentences"}]}. '
-        f"Recommend up to {AI_MAX} books they do not already own. "
-        "Use real, published titles."
-    )
-    user = f"Reader taste:\n{taste}"
-    messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     try:
-        reader_ai.check_rate_limit(f"dig-ai:{username}")
-        model = study_settings.effective_model_for(username)
-        raw = openai_chat.chat(
-            messages,
-            api_key=key,
-            model=model,
-            max_tokens=DIG_AI_MAX_TOKENS,
-            timeout=DIG_AI_TIMEOUT,
+        intro_md, items = _fetch_ai_batch(
+            username,
+            registered,
+            owned,
+            exclude=list(owned),
+            include_intro=True,
+            max_items=AI_MAX_BATCH,
         )
-        data = _parse_ai_payload(raw)
-        intro_md, items = _books_from_payload(data, owned)
-        if items:
-            from . import dig_picks
-
-            dig_picks._attach_pick_blurbs(items, max_lookups=4, allow_network=False)
         _write_ai_cache(username, fingerprint, items, intro_md)
         return items, intro_md, warnings
     except (PermissionError, RuntimeError, ValueError, json.JSONDecodeError, OSError) as exc:
@@ -225,3 +327,56 @@ def ai_picks(
         if msg and len(msg) < 200:
             warnings.append(f"ai_error:{msg}")
         return [], "", warnings
+
+
+def ai_more_available(username: str, item_count: int) -> bool:
+    return api_key_configured(username) and item_count < AI_MAX_TOTAL
+
+
+def ai_picks_more(
+    username: str, registered: list[dict], owned: list[str]
+) -> tuple[list[dict], str, int, list[str]]:
+    """Fetch another batch and merge into cache. Returns (all_items, intro_md, added_count, warnings)."""
+    warnings: list[str] = []
+    if not api_key_configured(username):
+        warnings.append("ai_needs_key")
+        return [], "", 0, warnings
+
+    fingerprint = _taste_fingerprint(registered)
+    existing, intro = _cached_items_for_user(username, fingerprint)
+    if len(existing) >= AI_MAX_TOTAL:
+        warnings.append("ai_more_cap")
+        return existing, intro, 0, warnings
+
+    exclude: list[str] = list(owned)
+    for row in existing:
+        t = str(row.get("title") or "").strip()
+        if t:
+            exclude.append(t)
+
+    room = AI_MAX_TOTAL - len(existing)
+    batch = min(AI_MAX_BATCH, room)
+
+    try:
+        new_intro, new_items = _fetch_ai_batch(
+            username,
+            registered,
+            owned,
+            exclude=exclude,
+            include_intro=not intro and not existing,
+            max_items=batch,
+        )
+        if not intro and new_intro:
+            intro = new_intro
+        merged = _merge_ai_items(existing, new_items, owned)
+        added = len(merged) - len(existing)
+        if not added:
+            warnings.append("ai_more_empty")
+        _write_ai_cache(username, fingerprint, merged, intro)
+        return merged, intro, added, warnings
+    except (PermissionError, RuntimeError, ValueError, json.JSONDecodeError, OSError) as exc:
+        warnings.append("ai_unavailable")
+        msg = str(exc).strip()
+        if msg and len(msg) < 200:
+            warnings.append(f"ai_error:{msg}")
+        return existing, intro, 0, warnings

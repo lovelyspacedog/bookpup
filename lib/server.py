@@ -343,6 +343,7 @@ class Handler(BaseHTTPRequestHandler):
             reader_ai_routes,
             study_routes,
             walk_trail_routes,
+            dig_picks_routes,
         ):
             if mod.handle_post(self, path, body):
                 return

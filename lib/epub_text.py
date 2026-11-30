@@ -119,6 +119,9 @@ def spine_href(manifest: dict[str, str], spine: list[str], spine_index: int | No
     return idx, mh
 
 
+WHOLE_BOOK_KEY = {"epub": "epub:whole", "txt": "txt:whole"}
+
+
 def chapter_key(fmt: str, spine_index: int | None, href: str | None, offset: int | None) -> str:
     if fmt == "epub":
         if href:
@@ -129,6 +132,11 @@ def chapter_key(fmt: str, spine_index: int | None, href: str | None, offset: int
         window = (base // 12000) * 12000
         return f"txt:window:{window}"
     return f"{fmt}:unknown"
+
+
+def is_whole_book_key(excerpt_key: str) -> bool:
+    key = str(excerpt_key or "").strip()
+    return key in ("epub:whole", "txt:whole")
 
 
 def extract_epub_chapter(
@@ -176,6 +184,41 @@ def extract_txt_window(
     return key, text, len(text)
 
 
+def extract_epub_whole(epub_path: Path, *, max_chars: int) -> tuple[str, str, int, bool]:
+    zf, _opf, manifest, spine = _opf_root(epub_path)
+    try:
+        parts: list[str] = []
+        for idref in spine:
+            mh = manifest.get(idref)
+            if not mh:
+                continue
+            try:
+                raw = zf.read(mh)
+            except KeyError:
+                raw = zf.read(mh.lstrip("/"))
+            text = html_to_text(raw)
+            if text:
+                parts.append(text)
+        joined = normalize_whitespace("\n\n".join(parts))
+        if len(joined) < MIN_EXCERPT_CHARS:
+            raise ValueError("Not enough text in this book to summarize")
+        truncated = len(joined) > max_chars
+        text = truncate_for_model(joined, max_chars)
+        return WHOLE_BOOK_KEY["epub"], text, len(text), truncated
+    finally:
+        zf.close()
+
+
+def extract_txt_whole(txt_path: Path, *, max_chars: int) -> tuple[str, str, int, bool]:
+    data = txt_path.read_text(encoding="utf-8", errors="replace")
+    joined = normalize_whitespace(data)
+    if len(joined) < MIN_EXCERPT_CHARS:
+        raise ValueError("Not enough text in this book to summarize")
+    truncated = len(joined) > max_chars
+    text = truncate_for_model(joined, max_chars)
+    return WHOLE_BOOK_KEY["txt"], text, len(text), truncated
+
+
 def extract_excerpt(
     file_path: Path,
     fmt: str,
@@ -184,12 +227,22 @@ def extract_excerpt(
     href: str | None = None,
     offset: int | None = None,
     max_chars: int = 8000,
-) -> tuple[str, str, int]:
+    scope: str = "section",
+) -> tuple[str, str, int, bool]:
     fmt = fmt.lower()
+    scope = str(scope or "section").strip().lower()
+    if scope == "whole":
+        if fmt == "epub":
+            return extract_epub_whole(file_path, max_chars=max_chars)
+        if fmt == "txt":
+            return extract_txt_whole(file_path, max_chars=max_chars)
+        raise ValueError(f"Whole-book Study not supported for format: {fmt}")
     if fmt == "epub":
-        return extract_epub_chapter(
+        key, text, n = extract_epub_chapter(
             file_path, spine_index=spine_index, href=href, max_chars=max_chars
         )
+        return key, text, n, False
     if fmt == "txt":
-        return extract_txt_window(file_path, offset=offset, max_chars=max_chars)
+        key, text, n = extract_txt_window(file_path, offset=offset, max_chars=max_chars)
+        return key, text, n, False
     raise ValueError(f"AI excerpt not supported for format: {fmt}")

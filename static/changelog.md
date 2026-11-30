@@ -1,5 +1,13 @@
 # BookPup changelog
 
+## 1.8.36
+
+- **Reader — Study:** optional **Send entire ebook** — concatenates the book (capped via `ai_max_whole_book_chars`, default 100k) for summarize and ask; section mode unchanged. Cloud API keys can send more than the server sample.
+
+## 1.8.35
+
+- **Dig — AI scout:** **More recommendations** fetches another batch (up to 24 total), skips titles you already saw, and updates the list in place.
+
 ## 1.8.34
 
 - **UX — copy:** **Study** and **Dig → AI scout** framed as optional add-ons — core Dig and normal reading need no API key.

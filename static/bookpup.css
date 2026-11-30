@@ -1389,6 +1389,10 @@ td {
   margin-top: 0.75rem;
 }
 
+.bp-dig-ai-more-row {
+  margin: 1rem 0 0.25rem;
+}
+
 .bp-share-list {
   display: flex;
   flex-direction: column;
@@ -2737,6 +2741,20 @@ td {
   margin: 0 0 0.75rem;
   font-size: 0.9rem;
   line-height: 1.45;
+}
+
+.bp-reader-study-whole {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin: 0.5rem 0 0.75rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.bp-reader-study-whole input {
+  margin-top: 0.2rem;
 }
 
 .bp-reader-study-hint {

@@ -1243,7 +1243,11 @@
           </p>
         </fieldset>
         <p id="reader-study-status" class="bp-msg muted"></p>
-        <button type="button" id="reader-study-summarize" class="bp-btn">Summarize section</button>
+        <label class="bp-check bp-reader-study-whole">
+          <input type="checkbox" id="reader-study-whole-book" />
+          Send entire ebook (capped — optional; uses more tokens than current section)
+        </label>
+        <button type="button" id="reader-study-summarize" class="bp-btn">Summarize</button>
         <pre id="reader-study-summary" class="bp-reader-study-out hidden"></pre>
         <div class="bp-reader-study-ask">
           <input type="text" id="reader-study-question" class="bp-input" placeholder="Ask about this section…" autocomplete="off" />
