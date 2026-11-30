@@ -27,7 +27,9 @@ def route_summarize(handler: RequestHandler, path: str, body: dict) -> None:
             body = {**body, "format": view_fmt}
         excerpt_key, excerpt, _n = reader_ai.excerpt_from_request(file_path, body)
         client = f"{handler.client_address[0]}:{handler.headers.get('Authorization', '')[:12]}"
-        out = reader_ai.summarize(item_id, excerpt_key, excerpt, client_key=client)
+        out = reader_ai.summarize(
+            item_id, excerpt_key, excerpt, client_key=client, username=handler._current_user
+        )
         handler.send_json(200, out)
     except PermissionError as exc:
         handler.send_json(403, {"error": str(exc)})
@@ -56,6 +58,7 @@ def route_ask(handler: RequestHandler, path: str, body: dict) -> None:
             str(body.get("question") or ""),
             history if isinstance(history, list) else None,
             client_key=client,
+            username=handler._current_user,
         )
         handler.send_json(200, out)
     except PermissionError as exc:

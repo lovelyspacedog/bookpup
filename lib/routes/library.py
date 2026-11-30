@@ -95,7 +95,7 @@ def handle_get(handler: RequestHandler, path: str, qs: dict) -> bool:
 
         def ai_status() -> None:
             library.item_path(item_id)
-            handler.send_json(200, reader_ai.status())
+            handler.send_json(200, reader_ai.status(handler._current_user))
 
         _with_item_catalog(handler, qs, ai_status)
         return True

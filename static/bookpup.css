@@ -2700,6 +2700,45 @@ td {
   font-size: 0.8rem;
 }
 
+.bp-reader-study-setup {
+  margin: 0 0 0.65rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.3rem;
+}
+
+.bp-reader-study-setup-legend {
+  font-size: 0.85rem;
+  padding: 0 0.25rem;
+}
+
+.bp-reader-study-provider {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.45rem;
+}
+
+.bp-reader-study-openai-fields label {
+  display: block;
+  font-size: 0.8rem;
+  margin: 0.35rem 0 0.15rem;
+}
+
+.bp-reader-study-openai-fields .bp-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#reader-study-save-key {
+  margin-top: 0.45rem;
+}
+
+.bp-reader-study-local-disc {
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
 .bp-reader-head h2 {
   margin: 0;
   font-size: 1rem;

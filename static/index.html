@@ -1181,6 +1181,45 @@
         <button type="button" id="reader-close" class="bp-btn">Close</button>
       </header>
       <div id="reader-study" class="bp-reader-study hidden" aria-live="polite">
+        <fieldset class="bp-reader-study-setup">
+          <legend class="bp-reader-study-setup-legend">Study brain</legend>
+          <div class="bp-reader-study-provider">
+            <label class="bp-radio">
+              <input type="radio" name="reader-study-provider" id="reader-study-provider-openai" value="openai" checked />
+              OpenAI (recommended)
+            </label>
+            <label class="bp-radio">
+              <input type="radio" name="reader-study-provider" id="reader-study-provider-local" value="local" />
+              Server sample model
+            </label>
+          </div>
+          <p id="reader-study-openai-hint" class="bp-msg muted bp-reader-study-openai-hint">
+            Paste an OpenAI API key (same style as Cursor). BookPup calls OpenAI from the server using your key; it is stored on this household server only.
+          </p>
+          <div id="reader-study-openai-fields" class="bp-reader-study-openai-fields">
+            <label for="reader-study-openai-key">OpenAI API key</label>
+            <input
+              type="password"
+              id="reader-study-openai-key"
+              class="bp-input"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="sk-…"
+            />
+            <label for="reader-study-openai-model">Model (optional)</label>
+            <input
+              type="text"
+              id="reader-study-openai-model"
+              class="bp-input"
+              autocomplete="off"
+              placeholder="gpt-4o-mini"
+            />
+            <button type="button" id="reader-study-save-key" class="bp-btn">Save Study settings</button>
+          </div>
+          <p id="reader-study-local-disclaimer" class="bp-msg muted bp-reader-study-local-disc hidden">
+            <strong>Sample only.</strong> The small on-server model is for trying Study without an API key. It is slow, limited, and <strong>not</strong> strong enough for most books or nuanced questions — expect shallow summaries.
+          </p>
+        </fieldset>
         <p id="reader-study-status" class="bp-msg muted"></p>
         <button type="button" id="reader-study-summarize" class="bp-btn">Summarize section</button>
         <pre id="reader-study-summary" class="bp-reader-study-out hidden"></pre>
@@ -1192,7 +1231,7 @@
         <p class="bp-reader-study-actions">
           <button type="button" id="reader-study-export" class="bp-btn">Copy study notes</button>
         </p>
-        <p class="bp-msg muted bp-reader-study-hint">CPU inference may take up to a minute on first use.</p>
+        <p id="reader-study-footer-hint" class="bp-msg muted bp-reader-study-hint"></p>
       </div>
       <div id="reader-bookmarks" class="bp-reader-bookmarks hidden"></div>
       <div id="reader-body" class="bp-reader-body"></div>

@@ -33,6 +33,7 @@ from .routes import (
     dig_picks as dig_picks_routes,
     search as search_routes,
     session_routes,
+    study_routes,
     staging as staging_routes,
     static_files,
     walk_trail as walk_trail_routes,
@@ -287,6 +288,7 @@ class Handler(BaseHTTPRequestHandler):
             pack_chat_routes,
             dig_picks_routes,
             search_routes,
+            study_routes,
         ):
             if mod.handle_get(self, path, qs):
                 return
@@ -339,6 +341,7 @@ class Handler(BaseHTTPRequestHandler):
             staging_routes,
             admin,
             reader_ai_routes,
+            study_routes,
             walk_trail_routes,
         ):
             if mod.handle_post(self, path, body):

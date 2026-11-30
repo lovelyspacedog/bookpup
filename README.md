@@ -119,7 +119,7 @@ python3 -m unittest discover -s tests -v
 python3 scripts/e2e_browser.py   # optional; needs playwright
 ```
 
-Optional Calibre bundle: `scripts/install_calibre.sh`. Optional **Study**: `scripts/install_reader_ai.sh`.
+Optional Calibre bundle: `scripts/install_calibre.sh`. **Study** (reader Q&A/summary): each user pastes an **OpenAI API key** in the Study panel (`GET/POST /api/study/settings`; key stored in `accounts.json` on the server). Optional `study_openai_default_model` / `study_openai_base_url` in `config.json`. The on-VPS **llama** sample via `scripts/install_reader_ai.sh` remains a weak demo only.
 
 ## HTTP API (summary)
 

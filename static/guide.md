@@ -72,7 +72,7 @@ You can sniff many times, fetch several books, then catalog when you are ready. 
 - **Catalogued bones** → **Read** opens the book in the browser (common types work directly; some older formats are converted once on the server).
 - **Cover** shows the jacket. Reading position and in-book bookmarks sync to your account on the server.
 - Comic-style books (CBZ and similar) can use **Dual page** (**D** on a keyboard, or the toolbar button). In dual view, click a page or press **1** / **2** (or **[** / **]**) to choose which page zoom and pan apply to — the active page gets a thin outline. **+** / **−** zoom; arrow keys pan when zoomed. Preference is remembered on this device.
-- **Study** (if your admin turned it on): ask questions or get a summary about the open book — the first answer can be slow on a busy server. Press **S** to open Study; **Escape** closes it before closing the book. **Copy study notes** includes where you were reading; reopening Study on the same section can pick up your last notes.
+- **Study** (EPUB/TXT): press **S** to open Study; **Escape** closes it before closing the book. **OpenAI (recommended)** — paste your API key in Study (same kind of key as Cursor uses); usage bills to your OpenAI account. **Server sample model** is only for trying Study without a key — slow, limited, and not strong enough for most books; stick with OpenAI for real reading. **Copy study notes** includes where you were reading; reopening Study on the same section can pick up your last notes.
 
 ## Page 8 — Save a search list
 

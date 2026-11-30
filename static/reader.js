@@ -22,6 +22,14 @@
   const studyQuestion = document.getElementById("reader-study-question");
   const studyAskBtn = document.getElementById("reader-study-ask");
   const studyAnswer = document.getElementById("reader-study-answer");
+  const studyProviderOpenai = document.getElementById("reader-study-provider-openai");
+  const studyProviderLocal = document.getElementById("reader-study-provider-local");
+  const studyOpenaiFields = document.getElementById("reader-study-openai-fields");
+  const studyOpenaiKey = document.getElementById("reader-study-openai-key");
+  const studyOpenaiModel = document.getElementById("reader-study-openai-model");
+  const studySaveKeyBtn = document.getElementById("reader-study-save-key");
+  const studyLocalDisclaimer = document.getElementById("reader-study-local-disclaimer");
+  const studyFooterHint = document.getElementById("reader-study-footer-hint");
   const CSRF = { "X-Bookpup": "1" };
 
   let activeBook = null;
@@ -44,6 +52,7 @@
   let epubSpread = localStorage.getItem("bookpupEpubSpread") === "always" ? "always" : "none";
   let activeTxtLength = 0;
   let readerAiReady = false;
+  let studySettings = null;
   let studyBusy = false;
   const studyHistory = [];
   let comicPage = 0;
@@ -905,9 +914,78 @@
 
   function setStudyBusy(on) {
     studyBusy = on;
-    if (studySummarize) studySummarize.disabled = on;
-    if (studyAskBtn) studyAskBtn.disabled = on;
-    if (studyQuestion) studyQuestion.disabled = on;
+    syncStudyActionButtons();
+    if (on) {
+      if (studyQuestion) studyQuestion.disabled = true;
+      return;
+    }
+    if (studyQuestion) studyQuestion.disabled = !readerAiReady;
+  }
+
+  function studyProvider() {
+    if (studyProviderLocal?.checked) return "local";
+    return "openai";
+  }
+
+  function syncStudyProviderUi() {
+    const prov = studyProvider();
+    const openai = prov === "openai";
+    studyOpenaiFields?.classList.toggle("hidden", !openai);
+    studyLocalDisclaimer?.classList.toggle("hidden", openai);
+    if (studyFooterHint) {
+      studyFooterHint.textContent = openai
+        ? "Uses your OpenAI key — billing is on your OpenAI account."
+        : "First server-sample request may take 1–2 minutes while the tiny model loads.";
+    }
+  }
+
+  function syncStudyActionButtons() {
+    if (studySummarize) studySummarize.disabled = studyBusy || !readerAiReady;
+    if (studyAskBtn) studyAskBtn.disabled = studyBusy || !readerAiReady;
+    if (!studyBusy && studyQuestion) studyQuestion.disabled = !readerAiReady;
+  }
+
+  function applyStudySettings(data) {
+    studySettings = data || null;
+    const prov = String(data?.provider || "openai");
+    if (studyProviderOpenai) studyProviderOpenai.checked = prov !== "local";
+    if (studyProviderLocal) studyProviderLocal.checked = prov === "local";
+    if (studyOpenaiModel && data?.openai_model) {
+      studyOpenaiModel.placeholder = data.default_openai_model || "gpt-4o-mini";
+      if (!studyOpenaiModel.dataset.userTouched) {
+        studyOpenaiModel.value = data.openai_model || "";
+      }
+    }
+    if (studyOpenaiKey && data?.openai_configured && data?.openai_key_hint) {
+      studyOpenaiKey.placeholder = `Key saved (${data.openai_key_hint}) — paste to replace`;
+    }
+    syncStudyProviderUi();
+  }
+
+  async function fetchStudySettings(authHeader) {
+    const res = await fetch("/api/study/settings", { headers: authHeaders(authHeader) });
+    if (!res.ok) return null;
+    return res.json();
+  }
+
+  async function saveStudySettings(authHeader) {
+    const body = { provider: studyProvider() };
+    const key = studyOpenaiKey?.value.trim();
+    if (key) body.openai_api_key = key;
+    const model = studyOpenaiModel?.value.trim();
+    if (model !== undefined) body.openai_model = model || null;
+    const res = await fetch("/api/study/settings", {
+      method: "POST",
+      headers: { ...authHeaders(authHeader), "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || res.statusText || "Save failed");
+    if (studyOpenaiKey && body.openai_api_key) studyOpenaiKey.value = "";
+    applyStudySettings(data);
+    readerAiReady = !!data.ready;
+    syncStudyActionButtons();
+    return data;
   }
 
   async function fetchReaderAiStatus(itemId, authHeader) {
@@ -938,7 +1016,12 @@
   async function runSummarize(authHeader) {
     if (studyBusy || !activeItemId) return;
     setStudyBusy(true);
-    if (studyStatus) studyStatus.textContent = "Loading model / summarizing (may take 1–2 min on first use)…";
+    if (studyStatus) {
+      studyStatus.textContent =
+        studyProvider() === "local"
+          ? "Loading sample model / summarizing (may take 1–2 min on first use)…"
+          : "Summarizing section…";
+    }
     try {
       const data = await postReaderAi("/ai/summarize", authHeader, {});
       if (studySummary) {
@@ -961,7 +1044,10 @@
     const q = studyQuestion.value.trim();
     if (!q) return;
     setStudyBusy(true);
-    if (studyStatus) studyStatus.textContent = "Loading model / thinking…";
+    if (studyStatus) {
+      studyStatus.textContent =
+        studyProvider() === "local" ? "Sample model thinking…" : "Thinking…";
+    }
     try {
       const data = await postReaderAi("/ai/ask", authHeader, {
         question: q,
@@ -1056,9 +1142,39 @@
       studyPanel.classList.toggle("hidden");
       const open = !studyPanel.classList.contains("hidden");
       studyToggle.setAttribute("aria-expanded", open ? "true" : "false");
-      if (open && wasHidden) resumeStudySessionIfAny();
+      if (open && wasHidden) {
+        resumeStudySessionIfAny();
+        void fetchStudySettings(activeAuthHeader).then((s) => {
+          if (s) applyStudySettings(s);
+        });
+      }
     });
   }
+  studyProviderOpenai?.addEventListener("change", () => {
+    syncStudyProviderUi();
+    void saveStudySettings(activeAuthHeader).catch((err) => {
+      if (studyStatus) studyStatus.textContent = err.message || String(err);
+    });
+  });
+  studyProviderLocal?.addEventListener("change", () => {
+    syncStudyProviderUi();
+    void saveStudySettings(activeAuthHeader).catch((err) => {
+      if (studyStatus) studyStatus.textContent = err.message || String(err);
+    });
+  });
+  studyOpenaiModel?.addEventListener("input", () => {
+    studyOpenaiModel.dataset.userTouched = "1";
+  });
+  studySaveKeyBtn?.addEventListener("click", () => {
+    if (studyStatus) studyStatus.textContent = "Saving…";
+    void saveStudySettings(activeAuthHeader)
+      .then(() => {
+        if (studyStatus) studyStatus.textContent = "Study settings saved.";
+      })
+      .catch((err) => {
+        if (studyStatus) studyStatus.textContent = err.message || String(err);
+      });
+  });
   if (studySummarize) {
     studySummarize.addEventListener("click", () => runSummarize(activeAuthHeader));
   }
@@ -1291,15 +1407,25 @@
 
   async function setupReaderAi(meta, authHeader) {
     if (!meta?.id || (meta.format !== "epub" && meta.format !== "txt")) return;
-    const ai = await fetchReaderAiStatus(meta.id, authHeader);
-    readerAiReady = !!ai.ready;
-    if (studyStatus) {
-      studyStatus.textContent = readerAiReady
-        ? ""
-        : "Study is not available on this server (admin: run install_reader_ai.sh).";
+    const [ai, settings] = await Promise.all([
+      fetchReaderAiStatus(meta.id, authHeader),
+      fetchStudySettings(authHeader),
+    ]);
+    if (settings) applyStudySettings(settings);
+    readerAiReady = !!(ai.ready || settings?.ready);
+    if (studyStatus && !readerAiReady) {
+      const prov = settings?.provider || "openai";
+      studyStatus.textContent =
+        prov === "openai"
+          ? "Add your OpenAI API key above (recommended), or switch to the server sample — with caution."
+          : settings?.local_sample_available
+            ? "Server sample is selected — add an OpenAI key for better results."
+            : "Server sample is not installed. Add an OpenAI API key above.";
+    } else if (studyStatus) {
+      studyStatus.textContent = "";
     }
-    if (studySummarize) studySummarize.disabled = !readerAiReady;
-    if (studyAskBtn) studyAskBtn.disabled = !readerAiReady;
+    syncStudyProviderUi();
+    syncStudyActionButtons();
   }
 
   function toggleDualPage() {

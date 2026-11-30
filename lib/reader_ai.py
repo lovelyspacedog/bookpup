@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .core import CONFIG_DIR, load_config
 from . import epub_text
-from . import llama_local
+from . import llama_local, openai_chat, study_settings
 
 CACHE_DIR = CONFIG_DIR / "ai-cache"
 _rate_lock = threading.Lock()
@@ -18,14 +18,23 @@ _rate_buckets: dict[str, list[float]] = {}
 RATE_LIMIT_PER_HOUR = 30
 
 
-def _config_ai() -> dict:
+def _config_ai(username: str | None = None) -> dict:
     cfg = load_config()
+    if username:
+        provider = study_settings.provider_for(username)
+        if provider == "openai":
+            model_id = study_settings.openai_model_for(username) or openai_chat.default_model()
+        else:
+            model_id = Path(str(cfg.get("ai_model_path") or "unknown")).name
+    else:
+        model_id = Path(str(cfg.get("ai_model_path") or "unknown")).name
     return {
         "n_ctx": int(cfg.get("ai_n_ctx") or 4096),
         "max_input_chars": int(cfg.get("ai_max_input_chars") or 4500),
         "max_output_tokens": int(cfg.get("ai_max_output_tokens") or 512),
         "prompt_version": int(cfg.get("ai_prompt_version") or 1),
-        "model_id": Path(str(cfg.get("ai_model_path") or "unknown")).name,
+        "model_id": model_id,
+        "provider": study_settings.provider_for(username) if username else "local",
     }
 
 
@@ -51,9 +60,14 @@ def check_rate_limit(client_key: str) -> None:
         bucket.append(now)
 
 
-def cache_key(item_id: str, chapter_key: str, mode: str) -> str:
-    cfg = _config_ai()
-    raw = f"{item_id}|{chapter_key}|{mode}|v{cfg['prompt_version']}|{cfg['model_id']}"
+def cache_key(
+    item_id: str, chapter_key: str, mode: str, *, username: str | None = None
+) -> str:
+    cfg = _config_ai(username)
+    raw = (
+        f"{item_id}|{chapter_key}|{mode}|v{cfg['prompt_version']}|"
+        f"{cfg.get('provider')}|{cfg['model_id']}"
+    )
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
@@ -74,16 +88,45 @@ def _cache_write(key_hash: str, text: str) -> None:
     path.write_text(json.dumps({"text": text, "created_at": time.time()}, indent=2) + "\n")
 
 
-def require_ai_enabled() -> None:
+def require_study_ready(username: str) -> None:
+    if study_settings.study_ready(username):
+        return
+    provider = study_settings.provider_for(username)
+    if provider == "openai":
+        raise PermissionError(
+            "Add your OpenAI API key under Study (recommended), or switch to the server sample model."
+        )
     ready = llama_local.ai_ready()
     if not ready["enabled"]:
         raise PermissionError(
-            "Study is disabled on the server (set ai_enabled or run install_reader_ai.sh)."
+            "Server sample Study is off (admin: install_reader_ai.sh). Use OpenAI instead."
         )
-    if not ready["binary_present"] or not ready["model_loaded"]:
-        raise FileNotFoundError(
-            "Study is not installed on the server (run install_reader_ai.sh)."
+    raise FileNotFoundError(
+        "Server sample model is not installed (admin: install_reader_ai.sh). Use OpenAI instead."
+    )
+
+
+def _chat(
+    username: str,
+    messages: list[dict],
+    *,
+    max_tokens: int,
+    timeout: float,
+) -> str:
+    provider = study_settings.provider_for(username)
+    if provider == "openai":
+        key = study_settings.openai_api_key_for(username)
+        if not key:
+            raise PermissionError("OpenAI API key not set")
+        model = study_settings.openai_model_for(username)
+        return openai_chat.chat(
+            messages,
+            api_key=key,
+            model=model,
+            max_tokens=max_tokens,
+            timeout=timeout,
         )
+    return llama_local.chat(messages, max_tokens=max_tokens, timeout=timeout)
 
 
 def excerpt_from_request(
@@ -126,11 +169,18 @@ ASK_SYSTEM = (
 )
 
 
-def summarize(item_id: str, excerpt_key: str, excerpt: str, *, client_key: str) -> dict:
-    require_ai_enabled()
+def summarize(
+    item_id: str,
+    excerpt_key: str,
+    excerpt: str,
+    *,
+    client_key: str,
+    username: str,
+) -> dict:
+    require_study_ready(username)
     check_rate_limit(client_key)
-    cfg = _config_ai()
-    kh = cache_key(item_id, excerpt_key, "summarize")
+    cfg = _config_ai(username)
+    kh = cache_key(item_id, excerpt_key, "summarize", username=username)
     cached = _cache_read(kh)
     if cached:
         return {
@@ -144,7 +194,9 @@ def summarize(item_id: str, excerpt_key: str, excerpt: str, *, client_key: str) 
         {"role": "system", "content": SUMMARIZE_SYSTEM},
         {"role": "user", "content": f"Excerpt:\n\n{excerpt}\n\nSummarize this section."},
     ]
-    summary = llama_local.chat(messages, max_tokens=cfg["max_output_tokens"], timeout=180.0)
+    summary = _chat(
+        username, messages, max_tokens=cfg["max_output_tokens"], timeout=180.0
+    )
     _cache_write(kh, summary)
     return {
         "ok": True,
@@ -163,16 +215,22 @@ def ask(
     history: list[dict] | None,
     *,
     client_key: str,
+    username: str,
 ) -> dict:
-    require_ai_enabled()
+    require_study_ready(username)
     check_rate_limit(client_key)
     q = str(question or "").strip()
     if not q:
         raise ValueError("question required")
     if len(q) > 2000:
         raise ValueError("question too long")
-    cfg = _config_ai()
-    kh = cache_key(item_id, excerpt_key, f"ask:{hashlib.sha256(q.encode()).hexdigest()[:16]}")
+    cfg = _config_ai(username)
+    kh = cache_key(
+        item_id,
+        excerpt_key,
+        f"ask:{hashlib.sha256(q.encode()).hexdigest()[:16]}",
+        username=username,
+    )
     cached = _cache_read(kh)
     if cached:
         return {
@@ -193,7 +251,12 @@ def ask(
         if content:
             messages.append({"role": role, "content": content})
     messages.append({"role": "user", "content": q})
-    answer = llama_local.chat(messages, max_tokens=min(384, cfg["max_output_tokens"]), timeout=180.0)
+    answer = _chat(
+        username,
+        messages,
+        max_tokens=min(384, cfg["max_output_tokens"]),
+        timeout=180.0,
+    )
     _cache_write(kh, answer)
     return {
         "ok": True,
@@ -204,7 +267,19 @@ def ask(
     }
 
 
-def status() -> dict:
-    row = llama_local.ai_ready()
-    row["ok"] = True
-    return row
+def status(username: str | None = None) -> dict:
+    local = llama_local.ai_ready()
+    name = str(username or "").strip()
+    if not name:
+        row = dict(local)
+        row["ok"] = True
+        return row
+    out = study_settings.public_settings(name)
+    out["ready"] = study_settings.study_ready(name)
+    out["queue_busy"] = local.get("queue_busy", False)
+    out["local"] = {
+        "enabled": local.get("enabled"),
+        "ready": local.get("ready"),
+        "model_loaded": local.get("model_loaded"),
+    }
+    return out

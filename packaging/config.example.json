@@ -14,6 +14,8 @@
   "slskd_enabled": true,
   "slskd_url": "http://127.0.0.1:5030",
   "slskd_api_key": "",
+  "study_openai_default_model": "gpt-4o-mini",
+  "study_openai_base_url": "https://api.openai.com/v1",
   "slskd_username": "",
   "slskd_password": "",
   "download_offer_timeout": 120,

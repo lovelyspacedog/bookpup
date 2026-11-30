@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.29
+
+- **Reader — Study:** **OpenAI API key** per pup (recommended) — paste in Study; server keeps the small **llama sample** as optional “try it” mode with a clear weak-model disclaimer.
+
 ## 1.8.28
 
 - **UX — Dig:** Three cramped columns replaced with **source pills** and one full-width pick list; cards use a tighter cover + **Sniff this** footer row.

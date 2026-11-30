@@ -423,6 +423,26 @@ def update_user(username: str, fields: dict) -> dict:
             row.pop("kindle_email", None)
         else:
             row["kindle_email"] = normalize_kindle_email(raw)
+    if "study_ai_provider" in fields:
+        from . import study_settings
+
+        row["study_ai_provider"] = study_settings.normalize_provider(fields.get("study_ai_provider"))
+    if "study_openai_api_key" in fields:
+        from . import study_settings
+
+        raw = fields.get("study_openai_api_key")
+        if raw is None or str(raw).strip() == "":
+            row.pop("study_openai_api_key", None)
+        else:
+            row["study_openai_api_key"] = study_settings.normalize_openai_api_key(raw)
+    if "study_openai_model" in fields:
+        from . import study_settings
+
+        raw = fields.get("study_openai_model")
+        if raw is None or str(raw).strip() == "":
+            row.pop("study_openai_model", None)
+        else:
+            row["study_openai_model"] = study_settings.normalize_openai_model(raw)
     users[idx] = row
     data["users"] = users
     _save(data)
