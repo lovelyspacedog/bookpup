@@ -28,6 +28,84 @@ def _load_for_user(username: str | None) -> dict:
 
 _DONE_FRACTION = 0.97
 
+_KOSYNC_PUSH_FORMATS = frozenset(
+    {"epub", "mobi", "azw3", "azw", "prc", "pdf", "fb2", "lit", "chm", "rtf", "djvu"}
+)
+
+
+def _normalize_koreader_fraction(value: float | None) -> float | None:
+    if value is None:
+        return None
+    try:
+        frac = float(value)
+    except (TypeError, ValueError):
+        return None
+    if frac > 1.0001:
+        frac = frac / 100.0
+    return max(0.0, min(1.0, frac))
+
+
+def location_for_kosync(loc: dict[str, Any] | None) -> tuple[float | None, str | None]:
+    """Map in-browser reading location to KOReader kosync (percentage, progress)."""
+    if not loc or not isinstance(loc, dict):
+        return None, None
+    typ = str(loc.get("type") or "")
+    if typ == "koreader":
+        prog = str(loc.get("progress") or "").strip() or None
+        return _normalize_koreader_fraction(loc.get("percentage")), prog
+    if typ == "epub":
+        pct: float | None = None
+        raw_pct = loc.get("percentage")
+        if isinstance(raw_pct, dict) and raw_pct.get("start") is not None:
+            pct = _normalize_koreader_fraction(raw_pct["start"])
+        elif isinstance(raw_pct, (int, float)):
+            pct = _normalize_koreader_fraction(float(raw_pct))
+        if pct is None and loc.get("scroll") is not None:
+            pct = _normalize_koreader_fraction(float(loc["scroll"]))
+        cfi = str(loc.get("cfi") or "").strip()
+        if cfi:
+            return pct, cfi
+        if pct is not None:
+            return pct, f"{pct:.6f}"
+        return None, None
+    if typ == "pdf" and loc.get("page") is not None:
+        try:
+            page = int(loc["page"])
+        except (TypeError, ValueError):
+            return None, None
+        total = loc.get("page_count") or loc.get("pages")
+        pct = None
+        if total:
+            try:
+                pct = max(0.0, min(1.0, (float(page) - 1) / float(total)))
+            except (TypeError, ValueError):
+                pct = None
+        return pct, str(page)
+    return None, None
+
+
+def sync_location_to_kosync(item_id: str, loc: dict[str, Any] | None) -> None:
+    """Push Kennel reader progress to kosync without replacing stored CFI/scroll."""
+    if not loc:
+        return
+    from . import kosync, library
+
+    row = library.get_item_row(item_id)
+    if not row or not library.is_registered(row):
+        return
+    fmt = library._norm_format(str(row.get("format") or ""))
+    if fmt not in _KOSYNC_PUSH_FORMATS:
+        return
+    percentage, progress = location_for_kosync(loc)
+    if percentage is None and not progress:
+        return
+    kosync.sync_reading_to_document(
+        item_id,
+        percentage=percentage,
+        progress=progress,
+        device="BookPup web",
+    )
+
 
 def _fraction_from_location(loc: dict[str, Any] | None) -> float | None:
     if not loc or not isinstance(loc, dict):

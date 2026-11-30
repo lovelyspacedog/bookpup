@@ -498,14 +498,18 @@ def handle_post(handler: RequestHandler, path: str, body: dict) -> bool:
             user_paths.set_user(shared)
             try:
                 library.item_path(item_id)
+                state = reading.set_location(item_id, loc, shared_owner=shared)
+                if loc:
+                    reading.sync_location_to_kosync(item_id, loc)
+                handler.send_json(200, state)
             finally:
                 user_paths.set_user(handler._current_user)
-            handler.send_json(
-                200, reading.set_location(item_id, loc, shared_owner=shared)
-            )
         else:
             library.item_path(item_id)
-            handler.send_json(200, reading.set_location(item_id, loc))
+            state = reading.set_location(item_id, loc)
+            if loc:
+                reading.sync_location_to_kosync(item_id, loc)
+            handler.send_json(200, state)
         return True
     if path.startswith("/api/library/") and path.endswith("/bookmarks"):
         item_id = path[len("/api/library/") : -len("/bookmarks")]

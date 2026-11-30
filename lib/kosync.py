@@ -186,6 +186,7 @@ def sync_reading_to_document(item_id: str, *, percentage: float | None, progress
         device_id="bookpup-web",
         synced_at=int(timestamp / 1000),
         document_id=partial,
+        update_reading_state=False,
     )
 
 

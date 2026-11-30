@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.13
+
+- **Kennel/KOReader:** **Read** resumes EPUB/MOBI from wireless sync (% or KOReader CFI); saving position in the browser updates kosync for your e-reader without replacing your in-Kennel CFI scroll state.
+
 ## 1.8.12
 
 - **Fix — OPDS/KOReader:** acquisition feeds now emit real Atom `rel` / `href` link attributes (KOReader no longer shows “Cannot get catalog info from nil” when opening a book).

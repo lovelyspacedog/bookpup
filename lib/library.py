@@ -649,6 +649,7 @@ def apply_koreader_progress(
     device_id: str = "",
     synced_at: int,
     document_id: str | None = None,
+    update_reading_state: bool = True,
 ) -> dict:
     row, items, idx = _find_item(item_id)
     if not is_registered(row):
@@ -666,7 +667,7 @@ def apply_koreader_progress(
     items[idx] = row
     _save_index({"items": items})
     loc = _reading_location_from_koreader(row, progress, percentage)
-    if loc:
+    if loc and update_reading_state:
         from .reading import set_location
 
         set_location(item_id, loc)

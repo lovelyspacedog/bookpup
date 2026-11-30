@@ -497,6 +497,54 @@
     refreshScrollProgress();
   }
 
+  function normalizeKoreaderRatio(pct) {
+    if (typeof pct !== "number" || Number.isNaN(pct)) return null;
+    let frac = pct;
+    if (frac > 1.0001) frac = frac / 100;
+    return Math.max(0, Math.min(1, frac));
+  }
+
+  function epubResumeFromLocation(startLoc, flow, converted) {
+    const out = { cfi: undefined, ratio: null };
+    if (!startLoc) return out;
+    if (startLoc.type === "epub") {
+      if (startLoc.cfi && (flow === "paginated" || converted)) out.cfi = startLoc.cfi;
+      if (flow === "scrolled") {
+        out.ratio =
+          typeof startLoc.scroll === "number"
+            ? startLoc.scroll
+            : typeof startLoc.percentage === "number"
+              ? startLoc.percentage
+              : null;
+      }
+      return out;
+    }
+    if (startLoc.type === "koreader") {
+      const prog = String(startLoc.progress || "").trim();
+      if (prog && /^epubcfi\(/i.test(prog) && (flow === "paginated" || converted)) {
+        out.cfi = prog;
+      }
+      out.ratio = normalizeKoreaderRatio(startLoc.percentage);
+    }
+    return out;
+  }
+
+  async function openEpubAtResume(flow, resume) {
+    await withTimeout(activeRendition.display(resume.cfi), 60000, "EPUB render");
+    if (!resume.cfi && resume.ratio != null && flow === "paginated") {
+      try {
+        await activeBook.locations.generate(1200);
+        const pctCfi = activeBook.locations.cfiFromPercentage(resume.ratio);
+        if (pctCfi) await withTimeout(activeRendition.display(pctCfi), 60000, "EPUB resume");
+      } catch (_e) {
+        /* percentage resume best effort */
+      }
+    }
+    if (flow === "scrolled" && resume.ratio != null) {
+      setTimeout(() => restoreScrollRatio(resume.ratio), resume.cfi ? 850 : 500);
+    }
+  }
+
   function renderBookmarks(authHeader) {
     if (!bookmarksEl) return;
     const marks = (readingState && readingState.bookmarks) || [];
@@ -1308,24 +1356,8 @@
           activeRendition.themes.select("mobi-pack-fix");
         }
 
-        let cfi = undefined;
-        if (startLoc?.type === "epub" && startLoc.cfi) {
-          if (flow === "paginated" || meta.converted) {
-            cfi = startLoc.cfi;
-          }
-        }
-        await withTimeout(activeRendition.display(cfi), 60000, "EPUB render");
-        if (startLoc?.type === "epub" && flow === "scrolled") {
-          const ratio =
-            typeof startLoc.scroll === "number"
-              ? startLoc.scroll
-              : typeof startLoc.percentage === "number"
-                ? startLoc.percentage
-                : null;
-          if (ratio != null) {
-            setTimeout(() => restoreScrollRatio(ratio), startLoc.cfi ? 850 : 500);
-          }
-        }
+        const resume = epubResumeFromLocation(startLoc, flow, meta.converted);
+        await openEpubAtResume(flow, resume);
 
         epubNav.classList.remove("hidden");
         stopResize = bindReaderResize(host, layoutH);
