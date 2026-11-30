@@ -23,7 +23,9 @@ def _config_ai(username: str | None = None) -> dict:
     if username:
         provider = study_settings.provider_for(username)
         if provider == "openai":
-            model_id = study_settings.openai_model_for(username) or openai_chat.default_model()
+            key = study_settings.openai_api_key_for(username)
+            fallback = openai_chat.default_model_for_key(key) if key else openai_chat.default_model()
+            model_id = study_settings.openai_model_for(username) or fallback
         else:
             model_id = Path(str(cfg.get("ai_model_path") or "unknown")).name
     else:

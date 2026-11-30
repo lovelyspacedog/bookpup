@@ -1186,7 +1186,7 @@
           <div class="bp-reader-study-provider">
             <label class="bp-radio">
               <input type="radio" name="reader-study-provider" id="reader-study-provider-openai" value="openai" checked />
-              OpenAI (recommended)
+              Cloud API (OpenAI / xAI)
             </label>
             <label class="bp-radio">
               <input type="radio" name="reader-study-provider" id="reader-study-provider-local" value="local" />
@@ -1194,17 +1194,17 @@
             </label>
           </div>
           <p id="reader-study-openai-hint" class="bp-msg muted bp-reader-study-openai-hint">
-            Paste an OpenAI API key (same style as Cursor). BookPup calls OpenAI from the server using your key; it is stored on this household server only.
+            Paste an OpenAI (<code>sk-…</code>) or xAI (<code>xai-…</code>) API key. BookPup calls the vendor from the server using your key; it is stored on this household server only.
           </p>
           <div id="reader-study-openai-fields" class="bp-reader-study-openai-fields">
-            <label for="reader-study-openai-key">OpenAI API key</label>
+            <label for="reader-study-openai-key">API key</label>
             <input
               type="password"
               id="reader-study-openai-key"
               class="bp-input"
               autocomplete="off"
               spellcheck="false"
-              placeholder="sk-…"
+              placeholder="sk-… or xai-…"
             />
             <label for="reader-study-openai-model">Model (optional)</label>
             <input

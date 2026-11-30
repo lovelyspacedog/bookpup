@@ -934,7 +934,7 @@
     studyLocalDisclaimer?.classList.toggle("hidden", openai);
     if (studyFooterHint) {
       studyFooterHint.textContent = openai
-        ? "Uses your OpenAI key — billing is on your OpenAI account."
+        ? "Uses your API key — billing is on your OpenAI or xAI account."
         : "First server-sample request may take 1–2 minutes while the tiny model loads.";
     }
   }

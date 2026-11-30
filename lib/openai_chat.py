@@ -1,4 +1,4 @@
-"""OpenAI-compatible chat completions (user API keys)."""
+"""OpenAI-compatible chat completions (OpenAI, xAI, etc.)."""
 
 from __future__ import annotations
 
@@ -8,16 +8,38 @@ import urllib.request
 
 from .core import load_config
 
-DEFAULT_BASE = "https://api.openai.com/v1"
+OPENAI_DEFAULT_BASE = "https://api.openai.com/v1"
+XAI_DEFAULT_BASE = "https://api.x.ai/v1"
 
 
 def default_model() -> str:
     return str(load_config().get("study_openai_default_model") or "gpt-4o-mini")
 
 
-def api_base() -> str:
-    raw = str(load_config().get("study_openai_base_url") or DEFAULT_BASE).strip().rstrip("/")
-    return raw or DEFAULT_BASE
+def default_xai_model() -> str:
+    return str(load_config().get("study_xai_default_model") or "grok-3-mini")
+
+
+def api_vendor(api_key: str) -> str:
+    key = str(api_key or "").strip().lower()
+    if key.startswith("xai-"):
+        return "xai"
+    return "openai"
+
+
+def api_base_for_key(api_key: str) -> str:
+    cfg = load_config()
+    if api_vendor(api_key) == "xai":
+        raw = str(cfg.get("study_xai_base_url") or XAI_DEFAULT_BASE).strip().rstrip("/")
+        return raw or XAI_DEFAULT_BASE
+    raw = str(cfg.get("study_openai_base_url") or OPENAI_DEFAULT_BASE).strip().rstrip("/")
+    return raw or OPENAI_DEFAULT_BASE
+
+
+def default_model_for_key(api_key: str) -> str:
+    if api_vendor(api_key) == "xai":
+        return default_xai_model()
+    return default_model()
 
 
 def chat(
@@ -30,8 +52,10 @@ def chat(
 ) -> str:
     key = str(api_key or "").strip()
     if not key:
-        raise PermissionError("OpenAI API key not set")
-    model_name = str(model or "").strip() or default_model()
+        raise PermissionError("API key not set")
+    vendor = api_vendor(key)
+    model_name = str(model or "").strip() or default_model_for_key(key)
+    base = api_base_for_key(key)
     body = json.dumps(
         {
             "model": model_name,
@@ -40,7 +64,7 @@ def chat(
             "temperature": 0.3,
         }
     ).encode()
-    url = f"{api_base()}/chat/completions"
+    url = f"{base}/chat/completions"
     req = urllib.request.Request(
         url,
         data=body,
@@ -51,21 +75,22 @@ def chat(
         },
         method="POST",
     )
+    label = "xAI" if vendor == "xai" else "OpenAI"
     try:
         with urllib.request.urlopen(req, timeout=max(timeout, 15.0)) as resp:
             data = json.loads(resp.read().decode())
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode(errors="replace")
         if exc.code == 401:
-            raise PermissionError("OpenAI API key rejected (check the key and billing).") from exc
-        raise RuntimeError(f"OpenAI HTTP {exc.code}: {detail[:240]}") from exc
+            raise PermissionError(f"{label} API key rejected (check the key and billing).") from exc
+        raise RuntimeError(f"{label} HTTP {exc.code}: {detail[:240]}") from exc
     except urllib.error.URLError as exc:
-        raise RuntimeError(f"OpenAI unreachable: {exc}") from exc
+        raise RuntimeError(f"{label} unreachable: {exc}") from exc
     choices = data.get("choices") or []
     if not choices:
-        raise RuntimeError("empty completion from OpenAI")
+        raise RuntimeError(f"empty completion from {label}")
     msg = choices[0].get("message") or {}
     content = str(msg.get("content") or "").strip()
     if not content:
-        raise RuntimeError("empty message content from OpenAI")
+        raise RuntimeError(f"empty message content from {label}")
     return content

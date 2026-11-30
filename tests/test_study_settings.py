@@ -7,6 +7,8 @@ class StudySettingsTest(unittest.TestCase):
     def test_normalize_openai_key(self) -> None:
         key = "sk-" + "a" * 20
         self.assertEqual(study_settings.normalize_openai_api_key(key), key)
+        xai = "xai-" + "b" * 20
+        self.assertEqual(study_settings.normalize_openai_api_key(xai), xai)
         with self.assertRaises(ValueError):
             study_settings.normalize_openai_api_key("nope")
 

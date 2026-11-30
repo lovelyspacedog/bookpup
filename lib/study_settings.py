@@ -8,7 +8,7 @@ from . import accounts
 
 STUDY_PROVIDERS = frozenset({"openai", "local"})
 _KEY_MIN_LEN = 20
-_KEY_PATTERN = re.compile(r"^sk-[A-Za-z0-9_\-]+$")
+_KEY_PATTERN = re.compile(r"^(?:sk|xai)-[A-Za-z0-9_\-]+$")
 
 
 def normalize_provider(raw: object) -> str:
@@ -27,7 +27,7 @@ def normalize_openai_api_key(raw: object) -> str | None:
     if len(key) < _KEY_MIN_LEN:
         raise ValueError("API key looks too short")
     if not _KEY_PATTERN.match(key):
-        raise ValueError("API key should look like an OpenAI key (sk-…)")
+        raise ValueError("API key should look like OpenAI (sk-…) or xAI (xai-…)")
     return key
 
 
@@ -87,18 +87,21 @@ def study_ready(username: str) -> bool:
 
 def public_settings(username: str) -> dict:
     from . import llama_local
-    from .openai_chat import default_model
+    from . import openai_chat
 
     local = llama_local.ai_ready()
     has_key = bool(openai_api_key_for(username))
     provider = provider_for(username)
+    key = openai_api_key_for(username)
+    default_m = openai_chat.default_model_for_key(key) if key else openai_chat.default_model()
     return {
         "ok": True,
         "provider": provider,
         "openai_configured": has_key,
         "openai_key_hint": key_hint(username),
-        "openai_model": openai_model_for(username) or default_model(),
-        "default_openai_model": default_model(),
+        "api_vendor": openai_chat.api_vendor(key) if key else None,
+        "openai_model": openai_model_for(username) or default_m,
+        "default_openai_model": default_m,
         "local_sample_available": bool(local.get("ready")),
         "local_sample_enabled": bool(local.get("enabled")),
     }

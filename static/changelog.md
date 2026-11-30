@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.30
+
+- **Reader — Study:** accepts **xAI** keys (`xai-…`) and routes them to the xAI API (default model **grok-3-mini**); OpenAI keys unchanged.
+
 ## 1.8.29
 
 - **Reader — Study:** **OpenAI API key** per pup (recommended) — paste in Study; server keeps the small **llama sample** as optional “try it” mode with a clear weak-model disclaimer.
