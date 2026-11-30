@@ -54,6 +54,13 @@ def link_device_document(item_id: str, device_document: str) -> dict[str, Any]:
             document_id=doc,
         )
         applied = True
+    elif doc != catalog_partial:
+        from . import reading
+
+        reading.set_location(
+            item_id,
+            {"type": "koreader", "percentage": 0.0, "progress": ""},
+        )
 
     from . import reading
 
@@ -65,6 +72,7 @@ def link_device_document(item_id: str, device_document: str) -> dict[str, Any]:
         "catalog_partial_md5": catalog_partial or None,
         "kosync": kosync_row or {},
         "progress_applied": applied,
+        "kosync_progress_found": bool(kosync_row),
         "device_synced": state.get("device_synced"),
         "reading": state,
     }

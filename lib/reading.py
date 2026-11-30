@@ -274,6 +274,35 @@ def _effective_resume_location(
     return stored if isinstance(stored, dict) else None
 
 
+def _resume_with_linked_alias(
+    location: dict[str, Any] | None,
+    kosync_row: dict[str, Any] | None,
+    lib_row: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Device fingerprint differs from Kennel bytes — never resume from catalog kosync or web CFI."""
+    dev = str((kosync_row or {}).get("device") or lib_row.get("koreader_device") or "").lower()
+    ko_pct = _normalize_koreader_fraction((kosync_row or {}).get("percentage"))
+    lib_pct = _normalize_koreader_fraction(lib_row.get("koreader_percentage"))
+    use_pct: float | None = None
+    use_prog: str | None = None
+    if ko_pct is not None and ko_pct > 0.001 and dev and not dev.startswith("bookpup"):
+        use_pct = ko_pct
+        use_prog = str((kosync_row or {}).get("progress") or "")
+    elif lib_pct is not None and lib_pct > 0.001 and dev and not dev.startswith("bookpup"):
+        use_pct = lib_pct
+        use_prog = str(lib_row.get("koreader_progress") or "")
+    if use_pct is not None:
+        return {"type": "koreader", "percentage": use_pct, "progress": use_prog or ""}
+    if isinstance(location, dict) and location.get("type") == "epub":
+        try:
+            bad = float(location.get("percentage") or 0) <= 0.001
+        except (TypeError, ValueError):
+            bad = True
+        if bad:
+            return {"type": "koreader", "percentage": 0.0, "progress": ""}
+    return location if isinstance(location, dict) else None
+
+
 def get_state(item_id: str, *, shared_owner: str | None = None) -> dict:
     from . import kosync, library
 
@@ -286,17 +315,15 @@ def get_state(item_id: str, *, shared_owner: str | None = None) -> dict:
     partial = str(lib_row.get("partial_md5") or "").lower()
     alias = str(lib_row.get("kosync_document_id") or "").lower()
     kosync_row: dict[str, Any] | None = None
-    for doc in (alias, partial):
-        if not doc:
-            continue
-        _, kosync_row = kosync.get_progress(doc)
-        if kosync_row:
-            break
-    else:
-        kosync_row = None
+    if alias:
+        _, kosync_row = kosync.get_progress(alias)
+    elif partial:
+        _, kosync_row = kosync.get_progress(partial)
     location = _effective_resume_location(
         item_id, stored, kosync_row, converted=converted
     )
+    if converted and alias:
+        location = _resume_with_linked_alias(location, kosync_row, lib_row)
     sync_ok = bool(
         kosync_row
         and not str(kosync_row.get("device") or "").lower().startswith("bookpup")

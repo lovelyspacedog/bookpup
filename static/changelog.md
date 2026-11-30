@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.19
+
+- **Fix — Kennel/KOReader:** Linked device fingerprints no longer fall back to Kennel's own partial MD5 (avoids 0% **BookPup web** wiping resume). Clear stale in-reader CFI when a link has no server progress yet; modal warns when the upload fingerprint has nothing on kosync.
+
 ## 1.8.18
 
 - **Kennel:** KOReader sync link modal shows **step-by-step status**, surfaces errors, and uploads device files in **chunks with a progress bar** (large MOBI-friendly).

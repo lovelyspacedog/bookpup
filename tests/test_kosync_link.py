@@ -76,6 +76,38 @@ class KosyncLinkTests(unittest.TestCase):
         state = reading.get_state("it1")
         self.assertTrue(state.get("device_synced"))
 
+    def test_alias_lookup_ignores_catalog_web_zero(self) -> None:
+        kosync._save(
+            {
+                "documents": {
+                    self.kennel_partial: {
+                        "document": self.kennel_partial,
+                        "progress": "epubcfi(/6/2)",
+                        "percentage": 0.0,
+                        "device": "BookPup web",
+                        "device_id": "bookpup-web",
+                        "timestamp": 9,
+                    },
+                    self.device_partial: {
+                        "document": self.device_partial,
+                        "progress": "0.12",
+                        "percentage": 0.12,
+                        "device": "Kindle",
+                        "device_id": "k1",
+                        "timestamp": 10,
+                    },
+                }
+            }
+        )
+        library.set_kosync_document_id("it1", self.device_partial)
+        reading.set_location(
+            "it1",
+            {"type": "epub", "flow": "paginated", "cfi": "epubcfi(/6/2)", "percentage": 0},
+        )
+        state = reading.get_state("it1")
+        self.assertEqual((state.get("location") or {}).get("type"), "koreader")
+        self.assertAlmostEqual((state.get("location") or {}).get("percentage"), 0.12)
+
     def test_chunked_session_link(self) -> None:
         device = user_paths.library_dir() / "device.mobi"
         sess = import_session.create_session(

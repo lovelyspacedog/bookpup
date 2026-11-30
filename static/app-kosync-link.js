@@ -256,8 +256,22 @@
           : data.kosync && Object.keys(data.kosync).length
             ? ""
             : " — run Progress sync on the device";
-      window.BookPup?.showAppToast?.("KOReader", "Device file linked" + label, "ok");
+      const noSrv =
+        data.kosync_progress_found === false
+          ? " — no progress on server for this fingerprint yet; run Progress sync on the device"
+          : "";
+      window.BookPup?.showAppToast?.("KOReader", "Device file linked" + label + noSrv, "ok");
       if (linkedMd5) linkedMd5.textContent = data.kosync_document_id || data.computed_partial_md5 || "(none)";
+      if (data.kosync_progress_found === false) {
+        if (statusEl) {
+          statusEl.textContent =
+            "Linked fingerprint " +
+            (data.kosync_document_id || "").slice(0, 8) +
+            "… but kosync has no saved position yet. On the e-reader, open this same file and run Progress sync (or paste the device's partial MD5 if the upload was a different copy).";
+        }
+        window.BookPup?.renderLibrary?.();
+        return;
+      }
       setTimeout(() => {
         closeModal();
         window.BookPup?.renderLibrary?.();
