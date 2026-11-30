@@ -7,6 +7,7 @@
   let loaded = false;
   let digBlurbSniffQuery = "";
   let activeDigSectionId = "";
+  let digAiNeedsKey = false;
 
   function setMsg(text, kind) {
     if (!msgEl) return;
@@ -27,7 +28,79 @@
     if (code === "openlibrary_unavailable") {
       return "Open Library did not respond — along-the-trail picks may be empty.";
     }
+    if (code === "ai_unavailable") {
+      return "AI scout could not run this time — try again in a bit.";
+    }
+    if (code.startsWith("ai_error:")) {
+      return code.slice("ai_error:".length);
+    }
     return "";
+  }
+
+  const digAiSetup = () => document.getElementById("dig-ai-key-setup");
+  const digAiKeyInput = () => document.getElementById("dig-ai-api-key");
+  const digAiModelInput = () => document.getElementById("dig-ai-api-model");
+  const digAiKeyMsg = () => document.getElementById("dig-ai-key-msg");
+
+  function setDigAiKeyMsg(text, kind) {
+    const el = digAiKeyMsg();
+    if (!el) return;
+    if (!text) {
+      el.textContent = "";
+      el.className = "bp-msg muted hidden";
+      return;
+    }
+    el.textContent = text;
+    el.className = "bp-msg " + (kind || "muted");
+    el.classList.remove("hidden");
+  }
+
+  function toggleDigAiSetup(show) {
+    const card = digAiSetup();
+    if (!card) return;
+    card.classList.toggle("hidden", !show);
+    card.hidden = !show;
+  }
+
+  async function hydrateDigAiKeyForm() {
+    const keyEl = digAiKeyInput();
+    const modelEl = digAiModelInput();
+    if (!keyEl) return;
+    try {
+      const data = await BP.api("/api/study/settings");
+      const def = data?.default_openai_model || data?.effective_model || "";
+      const vendor = data?.api_vendor === "xai" ? "xAI" : data?.api_vendor ? "OpenAI" : "";
+      if (modelEl) {
+        modelEl.placeholder = def ? (vendor ? `${def} (${vendor} default)` : def) : "optional override";
+        modelEl.value = data?.openai_model || "";
+      }
+      if (data?.openai_configured && data?.openai_key_hint) {
+        keyEl.placeholder = `Key saved (${data.openai_key_hint}) — paste to replace`;
+      }
+    } catch {
+      /* optional */
+    }
+  }
+
+  async function saveDigAiKey() {
+    const key = digAiKeyInput()?.value.trim() || "";
+    if (!key) {
+      setDigAiKeyMsg("Paste an API key first.", "err");
+      return;
+    }
+    setDigAiKeyMsg("Saving…", "muted");
+    try {
+      const body = { provider: "openai", openai_api_key: key };
+      const model = digAiModelInput()?.value.trim();
+      if (model) body.openai_model = model;
+      await BP.api("/api/study/settings", { method: "POST", body });
+      if (digAiKeyInput()) digAiKeyInput().value = "";
+      setDigAiKeyMsg("Saved on your account. Loading AI scout…", "info");
+      toggleDigAiSetup(false);
+      await loadDigPicks();
+    } catch (err) {
+      setDigAiKeyMsg(err.message || "Could not save key", "err");
+    }
   }
 
   const blurbModal = () => document.getElementById("dig-blurb-modal");
@@ -134,6 +207,12 @@
       btn.classList.toggle("active", on);
       btn.setAttribute("aria-selected", on ? "true" : "false");
     });
+    if (digAiNeedsKey) {
+      toggleDigAiSetup(activeDigSectionId === "ai");
+      if (activeDigSectionId === "ai") void hydrateDigAiKeyForm();
+    } else {
+      toggleDigAiSetup(false);
+    }
   }
 
   function renderDigSegments(sections) {
@@ -168,8 +247,24 @@
     h.className = "bp-dig-section__title visually-hidden";
     h.textContent = section.title || "";
     wrap.appendChild(h);
+    const introMd = String(section.intro_md || "").trim();
+    if (introMd) {
+      const intro = document.createElement("div");
+      intro.className = "bp-dig-section__intro bp-prose";
+      if (typeof BP.formatChangelog === "function") {
+        intro.innerHTML = BP.formatChangelog(introMd);
+      } else {
+        intro.textContent = introMd;
+      }
+      wrap.appendChild(intro);
+    }
     const items = section.items || [];
-    if (!items.length) {
+    if (section.id === "ai" && section.needs_key) {
+      const hint = document.createElement("p");
+      hint.className = "muted";
+      hint.textContent = "Add your API key above, then Dig will refresh with personalized picks.";
+      wrap.appendChild(hint);
+    } else if (!items.length) {
       const empty = document.createElement("p");
       empty.className = "muted";
       empty.textContent = "Nothing here yet.";
@@ -202,11 +297,12 @@
         segNav.classList.add("hidden");
       }
     }
-    setMsg("", "");
+      setMsg("", "");
     try {
-      const data = await BP.api("/api/dig-picks", { signal: AbortSignal.timeout(45000) });
+      const data = await BP.api("/api/dig-picks", { signal: AbortSignal.timeout(60000) });
       loaded = true;
       const sections = data.sections || [];
+      digAiNeedsKey = sections.some((s) => s.id === "ai" && s.needs_key);
       root.innerHTML = "";
       sections.forEach((sec) => root.appendChild(renderSection(sec)));
       renderDigSegments(sections);
@@ -234,6 +330,8 @@
     const modal = blurbModal();
     if (modal && !modal.classList.contains("hidden")) closeDigBlurbModal();
   });
+
+  document.getElementById("dig-ai-key-save")?.addEventListener("click", () => void saveDigAiKey());
 
   BP.loadDigPicks = loadDigPicks;
   BP.closeDigBlurbModal = closeDigBlurbModal;

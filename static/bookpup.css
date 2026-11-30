@@ -1351,6 +1351,44 @@ td {
   font-size: 0.82rem;
 }
 
+.bp-dig-section__intro {
+  margin: 0 0 1rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.bp-dig-section__intro p {
+  margin: 0 0 0.65rem;
+}
+
+.bp-dig-section__intro p:last-child {
+  margin-bottom: 0;
+}
+
+.bp-dig-ai-setup {
+  margin-bottom: 1rem;
+}
+
+.bp-dig-ai-setup label {
+  display: block;
+  margin: 0.65rem 0 0.25rem;
+  font-size: 0.88rem;
+}
+
+.bp-dig-ai-setup .bp-input {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.bp-dig-ai-setup-hint {
+  margin: 0 0 0.5rem;
+  font-size: 0.88rem;
+}
+
+#dig-ai-key-save {
+  margin-top: 0.75rem;
+}
+
 .bp-share-list {
   display: flex;
   flex-direction: column;

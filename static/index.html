@@ -519,8 +519,27 @@
       </section>
       <section id="panel-dig" class="bp-panel" role="tabpanel" aria-labelledby="tab-dig" tabindex="0">
         <p id="dig-intro" class="muted bp-dig-intro">
-          Ideas to sniff for — from your kennel, Open Library, and a curated popular list.
+          Ideas to sniff for — from your kennel, Open Library, a popular list, and optional AI scout when your pup saves an API key.
         </p>
+        <div id="dig-ai-key-setup" class="bp-card bp-dig-ai-setup hidden" aria-labelledby="dig-ai-key-setup-title">
+          <h3 id="dig-ai-key-setup-title">AI scout API key</h3>
+          <p class="muted bp-dig-ai-setup-hint">
+            Saved on <strong>your account</strong> only (same key as Reader Study). Billing stays on your OpenAI or xAI account.
+          </p>
+          <label for="dig-ai-api-key">API key</label>
+          <input
+            type="password"
+            id="dig-ai-api-key"
+            class="bp-input"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="sk-… or xai-…"
+          />
+          <label for="dig-ai-api-model">Model (optional)</label>
+          <input type="text" id="dig-ai-api-model" class="bp-input" autocomplete="off" spellcheck="false" placeholder="" />
+          <p id="dig-ai-key-msg" class="bp-msg muted hidden" aria-live="polite"></p>
+          <button type="button" id="dig-ai-key-save" class="bp-btn">Save key on this account</button>
+        </div>
         <p id="dig-msg" class="bp-msg muted hidden" aria-live="polite"></p>
         <nav
           id="dig-segments"

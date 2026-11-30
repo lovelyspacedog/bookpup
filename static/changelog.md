@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.33
+
+- **Dig — AI scout:** fourth pill when you save an **OpenAI or xAI API key on your account** (same per-pup key as Reader Study); taste-aware picks with a formatted intro. Key form lives on the **AI scout** section — each household pup manages their own key.
+
 ## 1.8.32
 
 - **Fix — Study:** clears a saved **gpt-…** model when your key is **xAI** (was hitting xAI with OpenAI model names → “Request failed”). Model field stays blank unless you override; placeholder shows the real default (**grok-4.20-0309-non-reasoning**).

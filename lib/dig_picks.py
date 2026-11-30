@@ -600,6 +600,14 @@ def build_dig_picks(username: str, *, search_fn: OlSearchFn | None = None) -> di
     warnings.extend(ol_warn)
     best_items, best_meta = bestseller_picks(owned)
 
+    from .dig_ai import ai_picks, api_key_configured
+
+    ai_items: list[dict] = []
+    ai_intro = ""
+    if username and api_key_configured(username):
+        ai_items, ai_intro, ai_warn = ai_picks(username, registered, owned)
+        warnings.extend(ai_warn)
+
     sections = [
         {
             "id": "catalog",
@@ -617,6 +625,13 @@ def build_dig_picks(username: str, *, search_fn: OlSearchFn | None = None) -> di
             "items": best_items,
             "meta": best_meta,
         },
+        {
+            "id": "ai",
+            "title": "AI scout",
+            "items": ai_items,
+            "intro_md": ai_intro,
+            "needs_key": not api_key_configured(username),
+        },
     ]
 
     return {
@@ -624,4 +639,5 @@ def build_dig_picks(username: str, *, search_fn: OlSearchFn | None = None) -> di
         "generated_at": _now_iso(),
         "sections": sections,
         "warnings": warnings,
+        "ai_configured": bool(username) and api_key_configured(username),
     }
