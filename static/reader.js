@@ -22,7 +22,6 @@
   const studyQuestion = document.getElementById("reader-study-question");
   const studyAskBtn = document.getElementById("reader-study-ask");
   const studyAnswer = document.getElementById("reader-study-answer");
-
   const CSRF = { "X-Bookpup": "1" };
 
   let activeBook = null;
@@ -55,6 +54,7 @@
   let comicKeyActions = null;
   let activeViewConverted = false;
   let epubResumeSettling = false;
+  let activeViewMeta = null;
 
   function readerFocusables() {
     if (!modal || modal.classList.contains("hidden")) return [];
@@ -685,6 +685,7 @@
     comicKeyActions = null;
     activeViewConverted = false;
     epubResumeSettling = false;
+    activeViewMeta = null;
     epubHost = null;
     epubScrolled = false;
     if (progressFill) progressFill.style.width = "0%";
@@ -1207,6 +1208,7 @@
     activeItemId = meta.id || null;
     activeSharedOwner = meta.owner || null;
     activeFormat = meta.format;
+    activeViewMeta = meta;
     activeViewConverted = !!meta.converted;
     epubResumeSettling = activeViewConverted;
     if (activeItemId) {

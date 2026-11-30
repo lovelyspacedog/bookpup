@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.17
+
+- **Kennel:** Catalogued book **More** menu (Read + compact overflow) with **KOReader sync…** — paste device partial MD5 or upload the e-reader file to link progress.
+
 ## 1.8.16
 
 - **Fix — Kennel/KOReader:** Stop Kennel **Read** from writing 0% over device sync; **GET /reading** merges kosync for converted books; reader warns when no e-reader fingerprint is linked (re-download from OPDS).

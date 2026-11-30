@@ -284,11 +284,16 @@ def get_state(item_id: str, *, shared_owner: str | None = None) -> dict:
     converted = _catalog_needs_converted_view(item_id)
     lib_row = library.get_item_row(item_id)
     partial = str(lib_row.get("partial_md5") or "").lower()
+    alias = str(lib_row.get("kosync_document_id") or "").lower()
     kosync_row: dict[str, Any] | None = None
-    if partial:
-        _, kosync_row = kosync.get_progress(partial)
-        if not kosync_row:
-            kosync_row = None
+    for doc in (alias, partial):
+        if not doc:
+            continue
+        _, kosync_row = kosync.get_progress(doc)
+        if kosync_row:
+            break
+    else:
+        kosync_row = None
     location = _effective_resume_location(
         item_id, stored, kosync_row, converted=converted
     )
@@ -305,6 +310,7 @@ def get_state(item_id: str, *, shared_owner: str | None = None) -> dict:
         "bookmarks": list(row.get("bookmarks") or []),
         "kosync": kosync_row,
         "sync_fingerprint": partial or None,
+        "kosync_document_id": alias or None,
         "device_synced": sync_ok,
     }
 

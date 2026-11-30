@@ -23,6 +23,7 @@ from .. import accounts
 from ..convert import prepare_view
 from ..core import public_base_url
 from ..import_session import create_session, finish_session, write_chunk
+from .. import kosync_link
 from ..shared_library import (
     assert_own_catalog_only,
     catalog_context,
@@ -251,7 +252,36 @@ def try_post_early(handler: RequestHandler, path: str, length: int) -> bool:
         if "multipart/form-data" in ctype:
             handler.dispatch(lambda: route_upload_cover(handler, path, length, ctype))
             return True
+    if path.startswith("/api/library/") and path.endswith("/kosync-link"):
+        ctype = handler.headers.get("Content-Type") or ""
+        if "multipart/form-data" in ctype:
+            handler.dispatch(
+                lambda: route_kosync_link_upload(handler, path, length, ctype)
+            )
+            return True
     return False
+
+
+def route_kosync_link_upload(
+    handler: RequestHandler, path: str, length: int, content_type: str
+) -> None:
+    item_id = path[len("/api/library/") : -len("/kosync-link")].strip("/")
+    if not item_id or "/" in item_id:
+        raise ValueError("Invalid library id")
+    import shutil
+
+    library.item_path(item_id)
+    body_path = handler.spool_body(length)
+    try:
+        files = save_multipart_files(body_path, content_type)
+        try:
+            out = kosync_link.link_device_upload(item_id, files[0])
+            handler.send_json(200, out)
+        finally:
+            if files:
+                shutil.rmtree(files[0].parent, ignore_errors=True)
+    finally:
+        body_path.unlink(missing_ok=True)
 
 
 def route_library_upload(handler: RequestHandler, length: int, content_type: str) -> None:
@@ -448,6 +478,18 @@ def handle_post(handler: RequestHandler, path: str, body: dict) -> bool:
             },
         )
         return True
+    if path.startswith("/api/library/") and path.endswith("/kosync-link"):
+        item_id = path[len("/api/library/") : -len("/kosync-link")].strip("/")
+        if not item_id or "/" in item_id:
+            raise ValueError("Invalid library id")
+        assert_own_catalog_only(shared, "link KOReader sync for")
+        partial = str(body.get("partial_md5") or body.get("document") or "").strip()
+        if not partial:
+            raise ValueError("partial_md5 required (32 hex characters)")
+        library.item_path(item_id)
+        out = kosync_link.link_device_document(item_id, partial)
+        handler.send_json(200, out)
+        return True
     if path.startswith("/api/library/") and path.endswith("/view"):
         item_id = path[len("/api/library/") : -len("/view")]
         if not item_id or "/" in item_id:
@@ -470,6 +512,7 @@ def handle_post(handler: RequestHandler, path: str, body: dict) -> bool:
                     "title": title,
                     "koreader_percentage": ko_pct,
                     "sync_fingerprint": rs.get("sync_fingerprint"),
+                    "kosync_document_id": rs.get("kosync_document_id"),
                     "device_synced": rs.get("device_synced"),
                     "owner": shared,
                     "read_url": f"/api/library/{item_id}/read{oq}",

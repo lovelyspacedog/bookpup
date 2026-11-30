@@ -1202,6 +1202,32 @@
       </div>
       <p id="reader-msg" class="bp-msg muted"></p>
     </div>
+    <div id="lib-item-menu" class="bp-lib-item-menu hidden" role="menu" aria-label="Book actions"></div>
+    <div id="lib-kosync-modal" class="bp-register-modal bp-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="lib-kosync-title">
+      <div class="bp-dialog__panel bp-dialog__panel--md">
+        <header class="bp-dialog__head bp-register-head">
+          <h3 id="lib-kosync-title">KOReader sync</h3>
+          <button type="button" id="lib-kosync-close" class="bp-btn" aria-label="Close">Close</button>
+        </header>
+        <div class="bp-dialog__body">
+          <p class="muted">
+            Link the <strong>device file fingerprint</strong> when your e-reader copy is not the same bytes as Kennel (common with USB imports).
+          </p>
+          <p class="muted">
+            Kennel: <code id="lib-kosync-kennel-md5">—</code><br />
+            Linked: <code id="lib-kosync-linked-md5">(none)</code>
+          </p>
+          <label class="bp-label" for="lib-kosync-md5">Device partial MD5 (32 hex)</label>
+          <input type="text" id="lib-kosync-md5" class="bp-input" maxlength="32" spellcheck="false" autocomplete="off" placeholder="e.g. 5e1d01bc…" />
+          <p class="muted">or upload the file from your e-reader:</p>
+          <input type="file" id="lib-kosync-file" class="bp-input" accept=".mobi,.azw3,.azw,.prc,.epub,.pdf" />
+          <p id="lib-kosync-status" class="bp-msg muted" aria-live="polite"></p>
+          <div class="bp-dialog__actions">
+            <button type="button" id="lib-kosync-apply" class="bp-btn primary">Link &amp; apply</button>
+          </div>
+        </div>
+      </div>
+    </div>
     <script src="/static/vendor/jszip.min.js" defer></script>
     <script src="/static/vendor/epub.min.js" defer></script>
     <script src="/static/reader.js?v=__VERSION__" defer></script>
@@ -1219,6 +1245,7 @@
     <script src="/static/app-offline-store.js?v=__VERSION__" defer></script>
     <script src="/static/app-device-send.js?v=__VERSION__" defer></script>
     <script src="/static/app-library-flow.js?v=__VERSION__" defer></script>
+    <script src="/static/app-kosync-link.js?v=__VERSION__" defer></script>
     <script src="/static/app-library.js?v=__VERSION__" defer></script>
     <script src="/static/app-ux.js?v=__VERSION__" defer></script>
     <script src="/static/app-pwa.js?v=__VERSION__" defer></script>

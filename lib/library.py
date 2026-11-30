@@ -611,7 +611,29 @@ def ensure_all_registered_digests() -> dict[str, str]:
         partial = str(enriched.get("partial_md5") or "").lower()
         if partial:
             index[partial] = item_id
+        alias = str(row.get("kosync_document_id") or enriched.get("kosync_document_id") or "").lower()
+        if alias and len(alias) == 32:
+            index[alias] = item_id
     return index
+
+
+def set_kosync_document_id(item_id: str, device_document: str) -> dict:
+    """Link KOReader progress stored under a device file fingerprint."""
+    doc = (device_document or "").strip().lower()
+    if len(doc) != 32 or not all(c in "0123456789abcdef" for c in doc):
+        raise ValueError("Invalid KOReader document id")
+    row, items, idx = _find_item(item_id)
+    if not is_registered(row):
+        raise ValueError("Only catalogued bones can link KOReader sync")
+    ensure_file_digests(item_id)
+    catalog_partial = str(row.get("partial_md5") or "").lower()
+    if doc != catalog_partial:
+        row["kosync_document_id"] = doc
+    else:
+        row.pop("kosync_document_id", None)
+    items[idx] = row
+    _save_index({"items": items})
+    return _enrich_row(row)
 
 
 def item_id_for_document(document: str) -> str | None:
@@ -667,8 +689,13 @@ def apply_koreader_progress(
     if not is_registered(row):
         raise ValueError("KOReader sync applies to registered books only")
     ensure_file_digests(item_id)
+    catalog_partial = str(row.get("partial_md5") or "").lower()
     if document_id:
-        row["partial_md5"] = document_id.lower()
+        doc = document_id.lower()
+        if doc != catalog_partial:
+            row["kosync_document_id"] = doc
+        elif row.get("kosync_document_id") == doc:
+            row.pop("kosync_document_id", None)
     if percentage is not None:
         row["koreader_percentage"] = float(percentage)
     if progress is not None:

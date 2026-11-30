@@ -1934,6 +1934,59 @@ td {
   padding-top: 0.35rem;
 }
 
+.bp-lib-card-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.bp-lib-card-actions-row .bp-btn.primary {
+  flex: 1 1 auto;
+  min-width: 4.5rem;
+}
+
+.bp-lib-more-btn {
+  flex: 0 0 auto;
+  min-width: 3.25rem;
+  padding-inline: 0.65rem;
+  font-size: 0.82rem;
+  opacity: 0.92;
+}
+
+.bp-lib-item-menu {
+  position: fixed;
+  z-index: 10050;
+  min-width: 11.5rem;
+  max-width: min(16rem, calc(100vw - 1rem));
+  padding: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  background: var(--bp-surface, #1a1a1d);
+  border: 1px solid var(--border, #333);
+  border-radius: 0.45rem;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+.bp-lib-item-menu .bp-btn {
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+  font-size: 0.85rem;
+  padding: 0.45rem 0.55rem;
+  margin: 0;
+}
+
+.bp-lib-item-menu .bp-lib-menu-danger {
+  color: var(--bp-danger, #f66);
+}
+
+.bp-lib-td-actions .bp-lib-card-actions-row {
+  justify-content: flex-end;
+}
+
 .bp-progress {
   display: flex;
   align-items: center;

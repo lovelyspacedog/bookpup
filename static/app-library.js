@@ -824,66 +824,167 @@
     }
   }
 
+  const libItemMenu = document.getElementById("lib-item-menu");
+  let libItemMenuFor = null;
+
+  function closeLibItemMenu() {
+    libItemMenu?.classList.add("hidden");
+    libItemMenuFor = null;
+    document
+      .querySelectorAll(".bp-lib-more-btn[aria-expanded='true']")
+      .forEach((b) => b.setAttribute("aria-expanded", "false"));
+  }
+
+  function libMenuEntries(item, readable) {
+    const fmt = (item.format || "").toLowerCase().replace(/["']/g, "").replace(/^\./, "");
+    const shared = isSharedBrowse();
+    const canRead = readable.has(fmt);
+    const staged = isStagedItem(item);
+    const reg = isRegisteredItem(item);
+    const entries = [];
+    if (canRead) entries.push({ act: "read", label: "Read" });
+    if (!shared && staged) entries.push({ act: "register", label: "Tag this book" });
+    entries.push({ act: "dl", label: "Grab file" });
+    if (shared && libraryBrowseMode === "give") {
+      entries.push({ act: "take-shared", label: "Add to my kennel" });
+    }
+    if (!shared) {
+      if (reg) {
+        entries.push({ act: "kosync", label: "KOReader sync…" });
+        entries.push({ act: "edit-meta", label: "Edit tags" });
+        entries.push({ act: "copy-link", label: "Copy link" });
+        entries.push({ act: "device-send", label: "Send to e-reader…" });
+        entries.push({ act: "send", label: "Pass to pup…" });
+      }
+      entries.push({ act: "cover", label: "Cover art" });
+      if (BP.offlineBooks?.canKeepOffline(item)) {
+        entries.push({
+          act: offlineIdSet.has(item.id) ? "remove-offline" : "keep-offline",
+          label: offlineIdSet.has(item.id) ? "Remove offline copy" : "Keep offline",
+        });
+      }
+      entries.push({ act: "del", label: "Toss", danger: true });
+    }
+    return entries;
+  }
+
+  function openLibItemMenu(anchor, item, readable) {
+    if (!libItemMenu) return;
+    if (libItemMenuFor === item.id) {
+      closeLibItemMenu();
+      return;
+    }
+    closeLibItemMenu();
+    libItemMenu.innerHTML = libMenuEntries(item, readable)
+      .map(
+        (e) =>
+          '<button type="button" class="bp-btn' +
+          (e.danger ? " bp-lib-menu-danger" : "") +
+          '" role="menuitem" data-lib-act="' +
+          BP.escapeHtml(e.act) +
+          '">' +
+          BP.escapeHtml(e.label) +
+          "</button>"
+      )
+      .join("");
+    const r = anchor.getBoundingClientRect();
+    libItemMenu.style.top = Math.min(r.bottom + 6, window.innerHeight - 12) + "px";
+    libItemMenu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 220)) + "px";
+    libItemMenu.classList.remove("hidden");
+    libItemMenuFor = item.id;
+    anchor.setAttribute("aria-expanded", "true");
+    libItemMenu.querySelectorAll("[data-lib-act]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const act = btn.getAttribute("data-lib-act");
+        closeLibItemMenu();
+        runLibItemAction(act, item);
+      });
+    });
+  }
+
+  async function runLibItemAction(act, item) {
+    switch (act) {
+      case "read":
+        void openLibraryReader(item);
+        break;
+      case "register":
+        openRegisterModal(item);
+        break;
+      case "dl":
+        downloadLibraryItem(item).catch((err) =>
+          BP.showAppToast("Download", err.message || "Download failed", "err")
+        );
+        break;
+      case "take-shared":
+        await takeSharedItem(item);
+        break;
+      case "kosync":
+        void BP.openKosyncLinkModal?.(item);
+        break;
+      case "edit-meta":
+        openEditMetadataModal(item);
+        break;
+      case "copy-link":
+        await copyLibraryLink(item);
+        break;
+      case "device-send":
+        BP.openDeviceSendModal?.(item);
+        break;
+      case "send":
+        openSendModal({ kind: "library", id: item.id, title: item.title || item.filename });
+        break;
+      case "cover":
+        openCoverModal(item);
+        break;
+      case "keep-offline":
+        await keepOfflineCopy(item);
+        break;
+      case "remove-offline":
+        await removeOfflineCopy(item);
+        break;
+      case "del":
+        if (!(await BP.confirmToss(item.title || item.filename, { light: isStagedItem(item) }))) return;
+        await BP.tossLibraryItem(item.id);
+        break;
+      default:
+        break;
+    }
+  }
+
   function buildLibraryActionsHtml(item, readable) {
     const fmt = (item.format || "").toLowerCase().replace(/["']/g, "").replace(/^\./, "");
     const canRead = readable.has(fmt);
-    const staged = isStagedItem(item);
     const shared = isSharedBrowse();
-    const ownerActions = shared
-      ? ""
-      : (staged ? '<button type="button" class="bp-btn register">Tag</button> ' : "") +
-        (isRegisteredItem(item) ? '<button type="button" class="bp-btn edit-meta">Edit tags</button> ' : "") +
-        '<button type="button" class="bp-btn cover">Cover</button> ' +
-        '<button type="button" class="bp-btn send">Pass to pup…</button> ' +
-        '<button type="button" class="bp-btn del">Toss</button> ';
-    const takeBtn =
-      shared && libraryBrowseMode === "give"
-        ? '<button type="button" class="bp-btn take-shared">Add to my kennel</button> '
+    const staged = isStagedItem(item);
+    let primary = "";
+    if (canRead) {
+      primary += '<button type="button" class="bp-btn primary read">Read</button>';
+    } else if (!shared && staged) {
+      primary += '<button type="button" class="bp-btn primary register">Tag</button>';
+    }
+    if (shared && libraryBrowseMode === "give") {
+      primary +=
+        '<button type="button" class="bp-btn primary take-shared">Add to my kennel</button>';
+    }
+    const more =
+      libMenuEntries(item, readable).length > 1
+        ? '<button type="button" class="bp-btn bp-lib-more-btn" aria-haspopup="menu" aria-expanded="false">More</button>'
         : "";
-    const copyLink = isRegisteredItem(item)
-      ? '<button type="button" class="bp-btn copy-link">Copy link</button> '
-      : "";
-    return (
-      deviceSendButton(item, shared) +
-      offlineActionButton(item, shared) +
-      (canRead ? '<button type="button" class="bp-btn read">Read</button> ' : "") +
-      copyLink +
-      ownerActions +
-      takeBtn +
-      '<a class="bp-btn dl" href="#">Grab file</a> '
-    );
+    return '<div class="bp-lib-card-actions-row">' + primary + more + "</div>";
   }
 
   function attachLibraryItemActions(root, item, readable) {
     const fmt = (item.format || "").toLowerCase().replace(/["']/g, "").replace(/^\./, "");
-    const shared = isSharedBrowse();
-    const dl = root.querySelector("a.dl");
-    if (dl) {
-      dl.href = "#";
-      dl.addEventListener("click", (ev) => {
-        ev.preventDefault();
-        downloadLibraryItem(item).catch((err) =>
-          BP.showAppToast("Download", err.message || "Download failed", "err")
-        );
-      });
-    }
-    const read = root.querySelector(".read");
-    if (read) read.addEventListener("click", () => openLibraryReader(item));
-    root.querySelector(".copy-link")?.addEventListener("click", () => void copyLibraryLink(item));
-    wireOfflineActions(root, item);
-    if (!shared) {
-      root.querySelector(".del")?.addEventListener("click", async () => {
-        if (!(await BP.confirmToss(item.title || item.filename, { light: isStagedItem(item) }))) return;
-        await BP.tossLibraryItem(item.id);
-      });
-      root.querySelector(".cover")?.addEventListener("click", () => openCoverModal(item));
-      root.querySelector(".register")?.addEventListener("click", () => openRegisterModal(item));
-      root.querySelector(".edit-meta")?.addEventListener("click", () => openEditMetadataModal(item));
-      root.querySelector(".send")?.addEventListener("click", () =>
-        openSendModal({ kind: "library", id: item.id, title: item.title || item.filename })
-      );
-    }
+    root.querySelector(".read")?.addEventListener("click", () => openLibraryReader(item));
+    root.querySelector(".register")?.addEventListener("click", () => openRegisterModal(item));
     root.querySelector(".take-shared")?.addEventListener("click", () => void takeSharedItem(item));
+    const more = root.querySelector(".bp-lib-more-btn");
+    if (more) {
+      more.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        openLibItemMenu(more, item, readable);
+      });
+    }
     const host = root.closest(".bp-lib-card") || root.closest(".bp-lib-flow");
     if (host && !readable.has(fmt)) host.classList.add("bp-lib-card--nodl-read");
     else if (host) host.classList.remove("bp-lib-card--nodl-read");
@@ -935,35 +1036,7 @@
   }
 
   function attachLibraryRow(tr, item, readable) {
-    const fmt = (item.format || "").toLowerCase().replace(/["']/g, "").replace(/^\./, "");
-    const shared = isSharedBrowse();
-    const read = tr.querySelector(".read");
-    if (read) read.addEventListener("click", () => openLibraryReader(item));
-    tr.querySelector(".copy-link")?.addEventListener("click", () => void copyLibraryLink(item));
-    wireOfflineActions(tr, item);
-    const dl = tr.querySelector("a.dl");
-    if (dl) {
-      dl.href = "#";
-      dl.addEventListener("click", (ev) => {
-        ev.preventDefault();
-        downloadLibraryItem(item).catch((err) =>
-          BP.showAppToast("Download", err.message || "Download failed", "err")
-        );
-      });
-    }
-    if (!shared) {
-      tr.querySelector(".del")?.addEventListener("click", async () => {
-        if (!(await BP.confirmToss(item.title || item.filename, { light: isStagedItem(item) }))) return;
-        await BP.tossLibraryItem(item.id);
-      });
-      tr.querySelector(".register")?.addEventListener("click", () => openRegisterModal(item));
-      tr.querySelector(".edit-meta")?.addEventListener("click", () => openEditMetadataModal(item));
-      tr.querySelector(".cover")?.addEventListener("click", () => openCoverModal(item));
-      tr.querySelector(".send")?.addEventListener("click", () =>
-        openSendModal({ kind: "library", id: item.id, title: item.title || item.filename })
-      );
-    }
-    tr.querySelector(".take-shared")?.addEventListener("click", () => void takeSharedItem(item));
+    attachLibraryItemActions(tr, item, readable);
     const thumb = tr.querySelector(".bp-lib-list-cover");
     if (thumb && item.has_cover) {
       coverUrlForItem(item).then((url) => {
@@ -987,23 +1060,10 @@
     const tbody = table.querySelector("tbody");
     items.forEach((item) => {
       const fmt = (item.format || "").toLowerCase().replace(/["']/g, "").replace(/^\./, "");
-      const canRead = readable.has(fmt);
       let series = item.series || "";
       if (series && item.series_index != null && item.series_index !== "") {
         series += " #" + item.series_index;
       }
-      const shared = isSharedBrowse();
-      const ownerCells = shared
-        ? ""
-        : (isStagedItem(item) ? '<button type="button" class="bp-btn register">Tag</button> ' : "") +
-          (isRegisteredItem(item) ? '<button type="button" class="bp-btn edit-meta">Edit tags</button> ' : "") +
-          '<button type="button" class="bp-btn cover">Cover</button> ' +
-          '<button type="button" class="bp-btn send">Pass to pup…</button> ' +
-          '<button type="button" class="bp-btn del">Toss</button> ';
-      const takeBtn =
-        shared && libraryBrowseMode === "give"
-          ? '<button type="button" class="bp-btn take-shared">Add to my kennel</button> '
-          : "";
       const tr = document.createElement("tr");
       if (item.id) tr.dataset.libItemId = item.id;
       tr.innerHTML =
@@ -1031,15 +1091,7 @@
         BP.escapeHtml(BP.bytes(item.bytes || 0)) +
         "</td>" +
         "<td class='bp-lib-td-actions'>" +
-        deviceSendButton(item, shared) +
-        offlineActionButton(item, shared) +
-        (canRead ? '<button type="button" class="bp-btn read">Read</button> ' : "") +
-        (isRegisteredItem(item)
-          ? '<button type="button" class="bp-btn copy-link">Copy link</button> '
-          : "") +
-        ownerCells +
-        takeBtn +
-        '<a class="bp-btn dl" href="#">Grab file</a> ' +
+        buildLibraryActionsHtml(item, readable) +
         "</td>";
       attachLibraryRow(tr, item, readable);
       tbody.appendChild(tr);
@@ -2555,4 +2607,11 @@
   BP.parseLibraryDeepLinkFromUrl = parseLibraryDeepLinkFromUrl;
   BP.tryFocusPendingLibraryItem = tryFocusPendingLibraryItem;
   BP.focusLibraryItem = focusLibraryItem;
+
+  document.addEventListener("click", (ev) => {
+    if (!libItemMenu || libItemMenu.classList.contains("hidden")) return;
+    const t = ev.target;
+    if (t.closest?.("#lib-item-menu") || t.closest?.(".bp-lib-more-btn")) return;
+    closeLibItemMenu();
+  });
 })(window.BookPup);
