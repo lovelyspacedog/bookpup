@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.23
+
+- **Kennel:** KOReader sync picker no longer shows bare **Unknown title** — uses % and device until KOReader **Send document metadata** supplies real titles; links remember names for next time.
+
 ## 1.8.22
 
 - **Reader:** Kennel **Read** asks before overwriting **kosync** when e-reader progress changed since you opened the book (KOReader stays source of truth unless you confirm).

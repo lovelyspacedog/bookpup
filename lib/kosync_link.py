@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from . import file_digest, kosync, library
+from . import file_digest, kosync, kosync_labels, library
 
 _DOCUMENT_RE = re.compile(r"^[0-9a-f]{32}$")
 
@@ -62,6 +62,18 @@ def _fingerprint_title_index() -> dict[str, str]:
     return index
 
 
+def _fallback_sync_title(sync_row: dict[str, Any], pct: float) -> str:
+    fn = str(sync_row.get("filename") or "").strip()
+    if fn:
+        return Path(fn).stem[:200]
+    authors = str(sync_row.get("authors") or "").strip()
+    if authors:
+        return authors[:120]
+    dev = str(sync_row.get("device") or "e-reader").strip()
+    pct_s = f"{round(pct * 1000) / 10}%"
+    return f"{pct_s} on {dev}"
+
+
 def list_link_candidates(item_id: str, *, limit: int = 24) -> dict[str, Any]:
     """E-reader progress already on the server — pick the row that matches this book."""
     row = library.get_item_row(item_id)
@@ -72,7 +84,9 @@ def list_link_candidates(item_id: str, *, limit: int = 24) -> dict[str, Any]:
     linked = str(row.get("kosync_document_id") or "").lower() or None
     doc_map = _document_catalog_map()
     title_hints = _fingerprint_title_index()
+    user_labels = kosync_labels.all_labels()
     candidates: list[dict[str, Any]] = []
+    missing_titles = 0
     for sync_row in kosync.device_progress_rows():
         doc = str(sync_row.get("document") or "").lower()
         if doc == catalog_partial:
@@ -82,7 +96,13 @@ def list_link_candidates(item_id: str, *, limit: int = 24) -> dict[str, Any]:
             continue
         mapped = doc_map.get(doc)
         stored_title = str(sync_row.get("title") or "").strip() or None
+        label_title = user_labels.get(doc)
         hint_title = title_hints.get(doc)
+        mapped_title = mapped["title"] if mapped else None
+        has_real_title = bool(stored_title or label_title or hint_title or mapped_title)
+        if not has_real_title:
+            missing_titles += 1
+        fallback = _fallback_sync_title(sync_row, pct)
         entry: dict[str, Any] = {
             "document": doc,
             "percentage": pct,
@@ -92,7 +112,13 @@ def list_link_candidates(item_id: str, *, limit: int = 24) -> dict[str, Any]:
             "authors": sync_row.get("authors"),
             "filename": sync_row.get("filename"),
             "hint_title": hint_title if hint_title and hint_title != stored_title else None,
-            "display_title": stored_title or hint_title or (mapped["title"] if mapped else None),
+            "user_label": label_title,
+            "display_title": stored_title
+            or label_title
+            or hint_title
+            or mapped_title
+            or fallback,
+            "title_from_device": has_real_title,
             "linked_item_id": None,
             "linked_title": None,
             "suggested": doc == linked,
@@ -108,6 +134,7 @@ def list_link_candidates(item_id: str, *, limit: int = 24) -> dict[str, Any]:
         "catalog_partial_md5": catalog_partial or None,
         "kosync_document_id": linked,
         "candidates": candidates,
+        "missing_device_titles": missing_titles,
         "hint": (
             "Kennel and e-reader fingerprints often differ — that is normal. "
             "Pick the sync row that matches your place on the device, or upload the "
@@ -126,12 +153,18 @@ def link_device_document(item_id: str, device_document: str) -> dict[str, Any]:
     library.ensure_file_digests(item_id)
     row = library.set_kosync_document_id(item_id, doc)
     catalog_partial = str(row.get("partial_md5") or "").lower()
+    catalog_title = str(row.get("title") or "").strip() or None
     kosync.set_document_metadata(
         doc,
-        title=str(row.get("title") or "").strip() or None,
+        title=catalog_title,
         filename=str(row.get("filename") or "").strip() or None,
         authors=str(row.get("authors") or "").strip() or None,
     )
+    if catalog_title:
+        try:
+            kosync_labels.set_label(doc, catalog_title)
+        except ValueError:
+            pass
 
     _, kosync_row = kosync.get_progress(doc)
     applied = False

@@ -108,6 +108,26 @@ class KosyncLinkTests(unittest.TestCase):
         self.assertEqual((state.get("location") or {}).get("type"), "koreader")
         self.assertAlmostEqual((state.get("location") or {}).get("percentage"), 0.12)
 
+    def test_list_link_candidates_fallback_title(self) -> None:
+        kosync._save(
+            {
+                "documents": {
+                    self.device_partial: {
+                        "document": self.device_partial,
+                        "progress": "0.05",
+                        "percentage": 0.071,
+                        "device": "KindlePaperWhite3",
+                        "device_id": "k1",
+                        "timestamp": 99,
+                    }
+                }
+            }
+        )
+        out = kosync_link.list_link_candidates("it1")
+        row = next(r for r in out["candidates"] if r["document"] == self.device_partial)
+        self.assertIn("7.1%", row["display_title"])
+        self.assertIn("KindlePaperWhite3", row["display_title"])
+
     def test_list_link_candidates_excludes_catalog(self) -> None:
         out = kosync_link.list_link_candidates("it1")
         docs = {row["document"] for row in out.get("candidates") or []}

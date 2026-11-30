@@ -65,12 +65,17 @@
   function renderCandidates(payload) {
     if (!candidateList || !candidatesBox) return;
     const rows = payload?.candidates || [];
+    const hintEl = candidatesBox.querySelector(".bp-kosync-candidates-hint");
     candidateList.innerHTML = "";
     if (!rows.length) {
       candidatesBox.classList.add("hidden");
       return;
     }
     candidatesBox.classList.remove("hidden");
+    if (hintEl && payload.missing_device_titles > 0) {
+      hintEl.textContent =
+        "No book titles on these rows yet — in KOReader turn on Progress sync → Send document metadata, open each book, and sync once. Until then, match by % and time below.";
+    }
     for (const row of rows) {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -79,9 +84,18 @@
       const pct = Math.round(Number(row.percentage || 0) * 1000) / 10;
       const titleLine = document.createElement("span");
       titleLine.className = "bp-kosync-candidate-title";
-      const displayTitle = row.display_title || row.title || row.hint_title || row.linked_title;
-      titleLine.textContent = displayTitle || "Unknown title";
-      if (!displayTitle) titleLine.classList.add("muted");
+      const pctEarly = Math.round(Number(row.percentage || 0) * 1000) / 10;
+      const displayTitle =
+        row.display_title ||
+        row.title ||
+        row.user_label ||
+        row.hint_title ||
+        (row.linked_item_id && row.linked_item_id !== activeItem?.id ? row.linked_title : null) ||
+        `${pctEarly}% on ${row.device || "e-reader"}`;
+      titleLine.textContent = displayTitle;
+      if (row.title_from_device === false && !row.user_label && !row.hint_title) {
+        titleLine.classList.add("muted");
+      }
       btn.appendChild(titleLine);
       const meta = document.createElement("span");
       meta.className = "bp-kosync-candidate-meta";
