@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.39
+
+- **Fix — Dig:** **More recommendations** no longer fails with a JSON parse error (POST body was sent as `[object Object]`).
+
 ## 1.8.38
 
 - **UX — Your tag / Pack roster:** save, replace, or remove your **Study** and **Dig AI scout** API key under **Your tag**; admins set keys per pup with **AI key** on **Pack roster**.

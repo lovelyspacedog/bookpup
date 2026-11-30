@@ -315,7 +315,7 @@
     try {
       data = await BP.api("/api/dig-picks/ai-more", {
         method: "POST",
-        body: {},
+        body: "{}",
         signal: AbortSignal.timeout(60000),
       });
       const section = {
