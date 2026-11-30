@@ -21,6 +21,92 @@ _lock = threading.Lock()
 MAX_DOCUMENTS = 5000
 DOCUMENT_TTL_SECONDS = 90 * 24 * 3600
 _DOCUMENT_RE = re.compile(r"^[0-9a-f]{32}$")
+_META_KEYS = ("filename", "title", "authors")
+
+
+def _clip_meta(value: Any, *, limit: int = 240) -> str | None:
+    text = str(value or "").strip()
+    if not text:
+        return None
+    return text[:limit]
+
+
+def _metadata_from_body(body: dict[str, Any]) -> dict[str, str | None]:
+    meta = body.get("metadata")
+    if not isinstance(meta, dict):
+        return {k: None for k in _META_KEYS}
+    return {
+        "filename": _clip_meta(meta.get("filename")),
+        "title": _clip_meta(meta.get("title")),
+        "authors": _clip_meta(meta.get("authors")),
+    }
+
+
+def _merge_document_meta(existing: dict[str, Any] | None, fresh: dict[str, str | None]) -> dict[str, str]:
+    prev = existing if isinstance(existing, dict) else {}
+    out: dict[str, str] = {}
+    for key in _META_KEYS:
+        val = fresh.get(key) or prev.get(key)
+        clipped = _clip_meta(val)
+        if clipped:
+            out[key] = clipped
+    return out
+
+
+def set_document_metadata(
+    document: str,
+    *,
+    title: str | None = None,
+    filename: str | None = None,
+    authors: str | None = None,
+) -> None:
+    document = (document or "").strip().lower()
+    if not _valid_document_id(document):
+        return
+    fresh = {
+        "filename": _clip_meta(filename),
+        "title": _clip_meta(title),
+        "authors": _clip_meta(authors),
+    }
+    if not any(fresh.values()):
+        return
+    with _lock:
+        data = _load()
+        docs = data.setdefault("documents", {})
+        row = docs.get(document)
+        if not isinstance(row, dict):
+            return
+        merged = _merge_document_meta(row, fresh)
+        row.update(merged)
+        _save(data)
+
+
+def backfill_titles_from_catalog_links() -> None:
+    """Tag kosync rows with catalog titles when a book already has kosync_document_id."""
+    with _lock:
+        data = _load()
+        docs = data.setdefault("documents", {})
+        changed = False
+        for row in library.list_registered_items():
+            doc = str(row.get("kosync_document_id") or "").lower()
+            if not doc or not _valid_document_id(doc):
+                continue
+            entry = docs.get(doc)
+            if not isinstance(entry, dict) or entry.get("title"):
+                continue
+            title = _clip_meta(row.get("title") or row.get("filename"))
+            if not title:
+                continue
+            entry["title"] = title
+            authors = _clip_meta(row.get("authors"))
+            if authors:
+                entry["authors"] = authors
+            filename = _clip_meta(row.get("filename"))
+            if filename:
+                entry["filename"] = filename
+            changed = True
+        if changed:
+            _save(data)
 
 
 def _load() -> dict:
@@ -108,6 +194,9 @@ def device_progress_rows(*, include_bookpup_web: bool = False) -> list[dict[str,
                 "device": device,
                 "device_id": row.get("device_id"),
                 "timestamp": ts,
+                "title": row.get("title"),
+                "filename": row.get("filename"),
+                "authors": row.get("authors"),
             }
         )
     rows.sort(key=lambda r: int(r.get("timestamp") or 0), reverse=True)
@@ -122,7 +211,21 @@ def get_progress(document: str) -> tuple[int, dict]:
         row = (_load().get("documents") or {}).get(document)
     if not row:
         return 200, {}
-    out = {k: row[k] for k in ("document", "progress", "percentage", "device", "device_id", "timestamp") if k in row}
+    out = {
+        k: row[k]
+        for k in (
+            "document",
+            "progress",
+            "percentage",
+            "device",
+            "device_id",
+            "timestamp",
+            "filename",
+            "title",
+            "authors",
+        )
+        if k in row
+    }
     if "timestamp" in out and out["timestamp"] < 10_000_000_000:
         out["timestamp"] = int(out["timestamp"]) * 1000
     return 200, out
@@ -145,17 +248,20 @@ def put_progress(body: dict[str, Any]) -> tuple[int, dict]:
     device = str(device)[:120]
     device_id = str(body.get("device_id") or "").strip()[:64]
     timestamp = int(time.time() * 1000)
-    row = {
-        "document": document,
-        "progress": progress,
-        "percentage": percentage,
-        "device": device,
-        "device_id": device_id,
-        "timestamp": timestamp,
-    }
+    meta = _metadata_from_body(body)
     with _lock:
         data = _load()
         docs = data.setdefault("documents", {})
+        existing = docs.get(document)
+        row = {
+            "document": document,
+            "progress": progress,
+            "percentage": percentage,
+            "device": device,
+            "device_id": device_id,
+            "timestamp": timestamp,
+            **_merge_document_meta(existing if isinstance(existing, dict) else None, meta),
+        }
         denied = _upsert_document(docs, document, row)
         if denied:
             return denied

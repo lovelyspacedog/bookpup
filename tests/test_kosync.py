@@ -77,6 +77,37 @@ class KosyncPersistenceTest(unittest.TestCase):
             }
         )
 
+    def test_put_stores_and_preserves_metadata(self) -> None:
+        code, _ = kosync.put_progress(
+            {
+                "document": "a" * 32,
+                "progress": "1",
+                "percentage": 0.1,
+                "device": "kobo",
+                "device_id": "d1",
+                "metadata": {
+                    "title": "The Great Novel",
+                    "authors": "Jane Author",
+                    "filename": "great.epub",
+                },
+            }
+        )
+        self.assertEqual(code, 200)
+        code, row = kosync.put_progress(
+            {
+                "document": "a" * 32,
+                "progress": "2",
+                "percentage": 0.2,
+                "device": "kobo",
+                "device_id": "d1",
+            }
+        )
+        self.assertEqual(code, 200)
+        _, got = kosync.get_progress("a" * 32)
+        self.assertEqual(got.get("title"), "The Great Novel")
+        self.assertEqual(got.get("authors"), "Jane Author")
+        self.assertAlmostEqual(float(got.get("percentage") or 0), 0.2)
+
     def test_concurrent_put_preserves_json(self) -> None:
         from lib import user_paths
 

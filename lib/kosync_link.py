@@ -38,14 +38,40 @@ def _document_catalog_map() -> dict[str, dict[str, str]]:
     return out
 
 
+def _fingerprint_title_index() -> dict[str, str]:
+    index: dict[str, str] = {}
+    for item in library.list_items(prune=False):
+        item_id = str(item.get("id") or "").strip()
+        title = str(item.get("title") or "").strip()
+        if not title:
+            title = Path(str(item.get("filename") or "")).stem or "Book"
+        partial = str(item.get("partial_md5") or "").lower()
+        if partial and _DOCUMENT_RE.fullmatch(partial):
+            index[partial] = title
+        alias = str(item.get("kosync_document_id") or "").lower()
+        if alias and _DOCUMENT_RE.fullmatch(alias):
+            index[alias] = title
+        if item_id and not partial:
+            try:
+                enriched = library.ensure_file_digests(item_id)
+            except (KeyError, OSError):
+                enriched = item
+            partial = str(enriched.get("partial_md5") or "").lower()
+            if partial:
+                index[partial] = title
+    return index
+
+
 def list_link_candidates(item_id: str, *, limit: int = 24) -> dict[str, Any]:
     """E-reader progress already on the server — pick the row that matches this book."""
     row = library.get_item_row(item_id)
     if not library.is_registered(row):
         raise ValueError("Only catalogued bones can link KOReader sync")
+    kosync.backfill_titles_from_catalog_links()
     catalog_partial = str(row.get("partial_md5") or "").lower()
     linked = str(row.get("kosync_document_id") or "").lower() or None
     doc_map = _document_catalog_map()
+    title_hints = _fingerprint_title_index()
     candidates: list[dict[str, Any]] = []
     for sync_row in kosync.device_progress_rows():
         doc = str(sync_row.get("document") or "").lower()
@@ -55,11 +81,18 @@ def list_link_candidates(item_id: str, *, limit: int = 24) -> dict[str, Any]:
         if pct <= 0.0001:
             continue
         mapped = doc_map.get(doc)
+        stored_title = str(sync_row.get("title") or "").strip() or None
+        hint_title = title_hints.get(doc)
         entry: dict[str, Any] = {
             "document": doc,
             "percentage": pct,
             "device": sync_row.get("device"),
             "timestamp": sync_row.get("timestamp"),
+            "title": stored_title,
+            "authors": sync_row.get("authors"),
+            "filename": sync_row.get("filename"),
+            "hint_title": hint_title if hint_title and hint_title != stored_title else None,
+            "display_title": stored_title or hint_title or (mapped["title"] if mapped else None),
             "linked_item_id": None,
             "linked_title": None,
             "suggested": doc == linked,
@@ -93,6 +126,12 @@ def link_device_document(item_id: str, device_document: str) -> dict[str, Any]:
     library.ensure_file_digests(item_id)
     row = library.set_kosync_document_id(item_id, doc)
     catalog_partial = str(row.get("partial_md5") or "").lower()
+    kosync.set_document_metadata(
+        doc,
+        title=str(row.get("title") or "").strip() or None,
+        filename=str(row.get("filename") or "").strip() or None,
+        authors=str(row.get("authors") or "").strip() or None,
+    )
 
     _, kosync_row = kosync.get_progress(doc)
     applied = False

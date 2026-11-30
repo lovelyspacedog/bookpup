@@ -77,19 +77,31 @@
       btn.className = "bp-kosync-candidate" + (row.linked_item_id && row.linked_item_id !== activeItem?.id ? " mapped" : "");
       btn.setAttribute("role", "option");
       const pct = Math.round(Number(row.percentage || 0) * 1000) / 10;
-      const parts = [
-        `<span class="bp-kosync-candidate-pct">${pct}%</span>`,
-        `<span>${row.device || "e-reader"}</span>`,
-        `<span class="bp-kosync-candidate-doc">${String(row.document || "").slice(0, 8)}…</span>`,
-      ];
+      const titleLine = document.createElement("span");
+      titleLine.className = "bp-kosync-candidate-title";
+      const displayTitle = row.display_title || row.title || row.hint_title || row.linked_title;
+      titleLine.textContent = displayTitle || "Unknown title";
+      if (!displayTitle) titleLine.classList.add("muted");
+      btn.appendChild(titleLine);
+      const meta = document.createElement("span");
+      meta.className = "bp-kosync-candidate-meta";
       const when = formatSyncWhen(row.timestamp);
-      if (when) parts.push(`<span class="muted">${when}</span>`);
-      if (row.linked_title && row.linked_item_id !== activeItem?.id) {
-        parts.push(`<span class="muted">→ ${row.linked_title}</span>`);
+      const bits = [`${pct}%`, row.device || "e-reader"];
+      if (row.authors) bits.push(String(row.authors));
+      else if (row.filename) bits.push(String(row.filename));
+      if (when) bits.push(when);
+      meta.textContent = bits.join(" · ");
+      btn.appendChild(meta);
+      const tail = document.createElement("span");
+      tail.className = "bp-kosync-candidate-tail muted";
+      if (row.linked_title && row.linked_item_id && row.linked_item_id !== activeItem?.id) {
+        tail.textContent = `Linked to ${row.linked_title}`;
       } else if (!row.linked_item_id) {
-        parts.push(`<span class="muted">not linked</span>`);
+        tail.textContent = `not linked · ${String(row.document || "").slice(0, 8)}…`;
+      } else {
+        tail.textContent = String(row.document || "").slice(0, 8) + "…";
       }
-      btn.innerHTML = parts.join("");
+      btn.appendChild(tail);
       btn.addEventListener("click", () => {
         if (md5Input) md5Input.value = row.document || "";
         if (fileInput) fileInput.value = "";

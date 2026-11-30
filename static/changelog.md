@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.21
+
+- **Kennel:** KOReader sync picker shows **book titles** (device metadata, catalog links, or linked fingerprints). Kosync now stores optional **metadata** from KOReader when **Send document metadata** is enabled.
+
 ## 1.8.20
 
 - **Kennel:** **KOReader sync** modal lists **recent e-reader progress already on the server** — pick a row instead of guessing MD5s when Kennel and device files differ (LocalSend upload optional).
