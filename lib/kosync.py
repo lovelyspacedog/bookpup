@@ -182,11 +182,7 @@ def sync_reading_to_document(item_id: str, *, percentage: float | None, progress
             except (TypeError, ValueError):
                 old_pct = new_pct = 0.0
             old_dev = str(existing.get("device") or "").lower()
-            if (
-                new_pct <= 0.001
-                and old_pct > 0.01
-                and not old_dev.startswith("bookpup")
-            ):
+            if new_pct <= 0.001 and old_pct > 0.01:
                 return
         denied = _upsert_document(docs, partial, row)
         if denied:

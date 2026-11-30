@@ -53,6 +53,8 @@
   let readerOpenFocus = null;
   let formatKeyExtra = null;
   let comicKeyActions = null;
+  let activeViewConverted = false;
+  let epubResumeSettling = false;
 
   function readerFocusables() {
     if (!modal || modal.classList.contains("hidden")) return [];
@@ -440,6 +442,15 @@
         const scroll = t && t.max > 0 ? t.top / t.max : pct ?? 0;
         return { type: "epub", flow: "scrolled", scroll, cfi, percentage: pct };
       }
+      if (activeViewConverted) {
+        if (pct == null || pct <= 0.001) return null;
+        return {
+          type: "koreader",
+          percentage: pct,
+          progress: String(pct),
+          flow: "paginated",
+        };
+      }
       return { type: "epub", flow: "paginated", cfi, percentage: pct };
     }
     if (SCROLL_FMTS.has(activeFormat)) {
@@ -486,6 +497,7 @@
   }
 
   function scheduleSaveReading(authHeader) {
+    if (epubResumeSettling) return;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => saveReadingLocation(authHeader), 1200);
   }
@@ -671,6 +683,8 @@
     removeReaderKeys();
     formatKeyExtra = null;
     comicKeyActions = null;
+    activeViewConverted = false;
+    epubResumeSettling = false;
     epubHost = null;
     epubScrolled = false;
     if (progressFill) progressFill.style.width = "0%";
@@ -1193,6 +1207,8 @@
     activeItemId = meta.id || null;
     activeSharedOwner = meta.owner || null;
     activeFormat = meta.format;
+    activeViewConverted = !!meta.converted;
+    epubResumeSettling = activeViewConverted;
     if (activeItemId) {
       readingState = await fetchReading(activeItemId, authHeader);
     }
@@ -1365,15 +1381,24 @@
         }
 
         const resume = epubResumeFromLocation(startLoc, flow, meta.converted);
-        if (
-          meta.converted &&
-          (resume.ratio == null || resume.ratio <= 0.001) &&
-          meta.koreader_percentage != null &&
-          meta.koreader_percentage !== ""
-        ) {
-          resume.ratio = normalizeKoreaderRatio(Number(meta.koreader_percentage));
+        if (meta.converted && (resume.ratio == null || resume.ratio <= 0.001)) {
+          const ksPct = readingState?.kosync?.percentage;
+          const libPct = meta.koreader_percentage;
+          const pick = ksPct != null && ksPct !== "" ? ksPct : libPct;
+          if (pick != null && pick !== "") {
+            resume.ratio = normalizeKoreaderRatio(Number(pick));
+          }
         }
         await openEpubAtResume(flow, resume, meta.converted);
+        if (meta.converted) {
+          setTimeout(() => {
+            epubResumeSettling = false;
+          }, 3000);
+          if (readingState?.device_synced === false && msgEl) {
+            msgEl.textContent =
+              "No e-reader progress on this file yet — open the same MOBI from OPDS on the device, then Progress sync.";
+          }
+        }
 
         epubNav.classList.remove("hidden");
         stopResize = bindReaderResize(host, layoutH);

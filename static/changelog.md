@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.16
+
+- **Fix — Kennel/KOReader:** Stop Kennel **Read** from writing 0% over device sync; **GET /reading** merges kosync for converted books; reader warns when no e-reader fingerprint is linked (re-download from OPDS).
+
 ## 1.8.15
 
 - **Fix — Kennel/KOReader:** MOBI and other converted formats resume by **synced %** (not KOReader CFI on the derived EPUB). Kennel reader no longer overwrites e-reader kosync with 0% at open.

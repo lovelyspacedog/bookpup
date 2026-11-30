@@ -99,6 +99,18 @@ def sync_location_to_kosync(item_id: str, loc: dict[str, Any] | None) -> None:
     percentage, progress = location_for_kosync(loc)
     if percentage is None and not progress:
         return
+    if percentage is not None and percentage <= 0.001 and fmt in {
+        "mobi",
+        "azw3",
+        "azw",
+        "prc",
+        "fb2",
+        "lit",
+        "chm",
+        "rtf",
+        "djvu",
+    }:
+        return
     kosync.sync_reading_to_document(
         item_id,
         percentage=percentage,
@@ -212,15 +224,88 @@ def _save(data: dict) -> None:
     atomic_write_json(path, data)
 
 
+def _catalog_needs_converted_view(item_id: str) -> bool:
+    from .convert import VIEW_CALIBRE_CONVERT, VIEW_MOBILE_CONVERT, item_format
+
+    try:
+        fmt = item_format(item_id)
+    except KeyError:
+        return False
+    return fmt in VIEW_MOBILE_CONVERT or fmt in VIEW_CALIBRE_CONVERT
+
+
+def _effective_resume_location(
+    item_id: str,
+    stored: dict[str, Any] | None,
+    kosync_row: dict[str, Any] | None,
+    *,
+    converted: bool,
+) -> dict[str, Any] | None:
+    if not converted:
+        return stored if isinstance(stored, dict) else None
+    device = str((kosync_row or {}).get("device") or "").lower()
+    ko_pct = _normalize_koreader_fraction((kosync_row or {}).get("percentage"))
+    if (
+        ko_pct is not None
+        and ko_pct > 0.001
+        and device
+        and not device.startswith("bookpup")
+    ):
+        return {
+            "type": "koreader",
+            "percentage": ko_pct,
+            "progress": str((kosync_row or {}).get("progress") or ""),
+        }
+    if isinstance(stored, dict) and stored.get("type") == "epub":
+        pct = stored.get("percentage")
+        try:
+            bad = float(pct or 0) <= 0.001
+        except (TypeError, ValueError):
+            bad = True
+        if bad and stored.get("cfi"):
+            return {
+                "type": "koreader",
+                "percentage": _normalize_koreader_fraction(
+                    (kosync_row or {}).get("percentage")
+                )
+                or 0.0,
+                "progress": str((kosync_row or {}).get("progress") or stored.get("cfi") or ""),
+            }
+    return stored if isinstance(stored, dict) else None
+
+
 def get_state(item_id: str, *, shared_owner: str | None = None) -> dict:
+    from . import kosync, library
+
     key = shared_storage_key(item_id, shared_owner)
     data = _load()
     row = (data.get("items") or {}).get(key) or {}
+    stored = row.get("location")
+    converted = _catalog_needs_converted_view(item_id)
+    lib_row = library.get_item_row(item_id)
+    partial = str(lib_row.get("partial_md5") or "").lower()
+    kosync_row: dict[str, Any] | None = None
+    if partial:
+        _, kosync_row = kosync.get_progress(partial)
+        if not kosync_row:
+            kosync_row = None
+    location = _effective_resume_location(
+        item_id, stored, kosync_row, converted=converted
+    )
+    sync_ok = bool(
+        kosync_row
+        and not str(kosync_row.get("device") or "").lower().startswith("bookpup")
+        and _normalize_koreader_fraction(kosync_row.get("percentage")) is not None
+        and (_normalize_koreader_fraction(kosync_row.get("percentage")) or 0) > 0.001
+    )
     return {
         "item_id": item_id,
-        "location": row.get("location"),
+        "location": location,
         "updated_at": row.get("updated_at"),
         "bookmarks": list(row.get("bookmarks") or []),
+        "kosync": kosync_row,
+        "sync_fingerprint": partial or None,
+        "device_synced": sync_ok,
     }
 
 

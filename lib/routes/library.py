@@ -458,6 +458,7 @@ def handle_post(handler: RequestHandler, path: str, body: dict) -> bool:
             row = library.get_item_row(item_id)
             title = str(row.get("title") or row.get("filename") or item_id)
             ko_pct = row.get("koreader_percentage")
+            rs = reading.get_state(item_id, shared_owner=shared)
             handler.send_json(
                 200,
                 {
@@ -468,6 +469,8 @@ def handle_post(handler: RequestHandler, path: str, body: dict) -> bool:
                     "source_format": meta.get("source_format"),
                     "title": title,
                     "koreader_percentage": ko_pct,
+                    "sync_fingerprint": rs.get("sync_fingerprint"),
+                    "device_synced": rs.get("device_synced"),
                     "owner": shared,
                     "read_url": f"/api/library/{item_id}/read{oq}",
                     "comic_meta_url": (
