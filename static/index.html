@@ -519,12 +519,12 @@
       </section>
       <section id="panel-dig" class="bp-panel" role="tabpanel" aria-labelledby="tab-dig" tabindex="0">
         <p id="dig-intro" class="muted bp-dig-intro">
-          Ideas to sniff for — from your kennel, Open Library, a popular list, and optional AI scout when your pup saves an API key.
+          Ideas to sniff for — from your kennel, Open Library, and a popular list. The other three pills work with no setup; <strong>AI scout (optional)</strong> is an extra taste-aware list if you choose to add your own API key.
         </p>
         <div id="dig-ai-key-setup" class="bp-card bp-dig-ai-setup hidden" aria-labelledby="dig-ai-key-setup-title">
-          <h3 id="dig-ai-key-setup-title">AI scout API key</h3>
+          <h3 id="dig-ai-key-setup-title">Optional: AI scout</h3>
           <p class="muted bp-dig-ai-setup-hint">
-            Saved on <strong>your account</strong> only (same key as Reader Study). Billing stays on your OpenAI or xAI account.
+            Not required for Dig. If you want AI picks, save a key on <strong>your account only</strong> (shared with optional Reader Study). Billing stays on your OpenAI or xAI account — skip this entirely if you do not use API keys.
           </p>
           <label for="dig-ai-api-key">API key</label>
           <input
@@ -1195,13 +1195,16 @@
         <div class="bp-reader-title-wrap">
           <h2 id="reader-title">Curl up &amp; read</h2>
           <button type="button" id="reader-bookmark" class="bp-btn">Bookmark</button>
-          <button type="button" id="reader-study-toggle" class="bp-btn" aria-expanded="false" aria-controls="reader-study">Study</button>
+          <button type="button" id="reader-study-toggle" class="bp-btn" aria-expanded="false" aria-controls="reader-study" title="Optional — summaries and Q&amp;A while you read">Study (optional)</button>
         </div>
         <button type="button" id="reader-close" class="bp-btn">Close</button>
       </header>
       <div id="reader-study" class="bp-reader-study hidden" aria-live="polite">
+        <p class="muted bp-reader-study-lead">
+          Optional add-on — summarize or ask about the section you are reading. Normal reading works with no key; set this up only if you want AI help.
+        </p>
         <fieldset class="bp-reader-study-setup">
-          <legend class="bp-reader-study-setup-legend">Study brain</legend>
+          <legend class="bp-reader-study-setup-legend">Study setup (optional)</legend>
           <div class="bp-reader-study-provider">
             <label class="bp-radio">
               <input type="radio" name="reader-study-provider" id="reader-study-provider-openai" value="openai" checked />
@@ -1213,7 +1216,7 @@
             </label>
           </div>
           <p id="reader-study-openai-hint" class="bp-msg muted bp-reader-study-openai-hint">
-            Paste an OpenAI (<code>sk-…</code>) or xAI (<code>xai-…</code>) API key. BookPup calls the vendor from the server using your key; it is stored on this household server only.
+            Optional: paste an OpenAI (<code>sk-…</code>) or xAI (<code>xai-…</code>) API key if you want cloud Study. BookPup calls the vendor from the server using your key; it is stored on this household server only.
           </p>
           <div id="reader-study-openai-fields" class="bp-reader-study-openai-fields">
             <label for="reader-study-openai-key">API key</label>

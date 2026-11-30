@@ -627,7 +627,7 @@ def build_dig_picks(username: str, *, search_fn: OlSearchFn | None = None) -> di
         },
         {
             "id": "ai",
-            "title": "AI scout",
+            "title": "AI scout (optional)",
             "items": ai_items,
             "intro_md": ai_intro,
             "needs_key": not api_key_configured(username),

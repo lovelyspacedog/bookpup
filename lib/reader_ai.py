@@ -94,7 +94,7 @@ def require_study_ready(username: str) -> None:
     provider = study_settings.provider_for(username)
     if provider == "openai":
         raise PermissionError(
-            "Add your OpenAI API key under Study (recommended), or switch to the server sample model."
+            "Study is optional — add an OpenAI/xAI API key under Study, or switch to the server sample model."
         )
     ready = llama_local.ai_ready()
     if not ready["enabled"]:

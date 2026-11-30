@@ -262,7 +262,8 @@
     if (section.id === "ai" && section.needs_key) {
       const hint = document.createElement("p");
       hint.className = "muted";
-      hint.textContent = "Add your API key above, then Dig will refresh with personalized picks.";
+      hint.textContent =
+        "The first three Dig sources need no API key. Add a key above only if you want optional AI scout picks.";
       wrap.appendChild(hint);
     } else if (!items.length) {
       const empty = document.createElement("p");

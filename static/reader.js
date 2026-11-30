@@ -934,8 +934,8 @@
     studyLocalDisclaimer?.classList.toggle("hidden", openai);
     if (studyFooterHint) {
       studyFooterHint.textContent = openai
-        ? "Uses your API key — billing is on your OpenAI or xAI account."
-        : "First server-sample request may take 1–2 minutes while the tiny model loads.";
+        ? "Optional cloud Study — billing is on your OpenAI or xAI account when you use it."
+        : "Optional demo mode — first server-sample request may take 1–2 minutes while the tiny model loads.";
     }
   }
 
@@ -1421,10 +1421,10 @@
       const prov = settings?.provider || "openai";
       studyStatus.textContent =
         prov === "openai"
-          ? "Add your OpenAI API key above (recommended), or switch to the server sample — with caution."
+          ? "Study is optional — add an API key above, switch to the server sample, or ignore Study and keep reading."
           : settings?.local_sample_available
-            ? "Server sample is selected — add an OpenAI key for better results."
-            : "Server sample is not installed. Add an OpenAI API key above.";
+            ? "Using the optional server sample — add a key above for stronger results, or skip Study."
+            : "Study is optional — add an API key above, or leave Study closed.";
     } else if (studyStatus) {
       studyStatus.textContent = "";
     }

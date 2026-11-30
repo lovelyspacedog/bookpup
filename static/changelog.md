@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.34
+
+- **UX — copy:** **Study** and **Dig → AI scout** framed as optional add-ons — core Dig and normal reading need no API key.
+
 ## 1.8.33
 
 - **Dig — AI scout:** fourth pill when you save an **OpenAI or xAI API key on your account** (same per-pup key as Reader Study); taste-aware picks with a formatted intro. Key form lives on the **AI scout** section — each household pup manages their own key.
