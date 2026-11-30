@@ -83,6 +83,59 @@ class ReadingKosyncTests(unittest.TestCase):
         self.assertEqual(loc["type"], "koreader")
         self.assertAlmostEqual(loc["percentage"], 0.12)
 
+    def test_kosync_baseline_conflict_when_device_moves(self) -> None:
+        from lib import file_digest
+
+        lib_dir = user_paths.library_dir()
+        book = lib_dir / "mobi.mobi"
+        book.write_bytes(b"z" * 5000)
+        real_partial = file_digest.partial_md5(book)
+        idx = json.loads(user_paths.library_index().read_text())
+        idx["items"][0]["filename"] = "mobi.mobi"
+        idx["items"][0]["format"] = "mobi"
+        idx["items"][0]["partial_md5"] = real_partial
+        user_paths.library_index().write_text(json.dumps(idx))
+        with kosync._lock:
+            kosync._save(
+                {
+                    "documents": {
+                        real_partial: {
+                            "document": real_partial,
+                            "progress": "0.20",
+                            "percentage": 0.2,
+                            "device": "Kindle",
+                            "device_id": "k1",
+                            "timestamp": 1_000_000,
+                        }
+                    }
+                }
+            )
+        baseline = {
+            "document": real_partial,
+            "percentage": 0.2,
+            "timestamp": 1_000_000,
+            "device": "Kindle",
+        }
+        conflict = reading.kosync_baseline_conflict(
+            "it1",
+            baseline,
+            {"type": "koreader", "percentage": 0.22, "progress": "0.22"},
+        )
+        self.assertIsNotNone(conflict)
+        self.assertAlmostEqual(conflict["device_percentage"], 0.2)
+        with kosync._lock:
+            data = kosync._load()
+            data["documents"][real_partial]["percentage"] = 0.35
+            data["documents"][real_partial]["timestamp"] = 2_000_000
+            kosync._save(data)
+        conflict = reading.kosync_baseline_conflict(
+            "it1",
+            baseline,
+            {"type": "koreader", "percentage": 0.22, "progress": "0.22"},
+        )
+        self.assertIsNotNone(conflict)
+        self.assertAlmostEqual(conflict["device_percentage"], 0.35)
+
     def test_web_sync_does_not_zero_device_kosync(self) -> None:
         partial = "a" * 32
         with kosync._lock:

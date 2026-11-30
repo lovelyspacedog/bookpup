@@ -84,7 +84,75 @@ def location_for_kosync(loc: dict[str, Any] | None) -> tuple[float | None, str |
     return None, None
 
 
-def sync_location_to_kosync(item_id: str, loc: dict[str, Any] | None) -> None:
+def _effective_kosync_document(item_id: str) -> str | None:
+    from . import library
+
+    row = library.get_item_row(item_id)
+    alias = str(row.get("kosync_document_id") or "").lower()
+    partial = str(row.get("partial_md5") or "").lower()
+    if alias:
+        return alias
+    return partial or None
+
+
+def kosync_baseline_conflict(
+    item_id: str,
+    baseline: dict[str, Any] | None,
+    loc: dict[str, Any] | None,
+) -> dict[str, Any] | None:
+    """KOReader moved on the device since Kennel reader opened — block kosync overwrite."""
+    if not baseline or not isinstance(baseline, dict):
+        return None
+    document = str(baseline.get("document") or "").lower()
+    if not document or len(document) != 32:
+        doc = _effective_kosync_document(item_id)
+        if not doc:
+            return None
+        document = doc
+    base_dev = str(baseline.get("device") or "").lower()
+    if base_dev.startswith("bookpup"):
+        return None
+    from . import kosync
+
+    _, current = kosync.get_progress(document)
+    if not current:
+        return None
+    cur_dev = str(current.get("device") or "").lower()
+    if cur_dev.startswith("bookpup"):
+        return None
+    base_ts = int(baseline.get("timestamp") or 0)
+    cur_ts = int(current.get("timestamp") or 0)
+    if cur_ts < 10_000_000_000:
+        cur_ts *= 1000
+    if base_ts and base_ts < 10_000_000_000:
+        base_ts *= 1000
+    base_pct = _normalize_koreader_fraction(baseline.get("percentage"))
+    cur_pct = _normalize_koreader_fraction(current.get("percentage"))
+    changed = False
+    if base_ts and cur_ts > base_ts + 500:
+        changed = True
+    if (
+        base_pct is not None
+        and cur_pct is not None
+        and abs(cur_pct - base_pct) > 0.005
+    ):
+        changed = True
+    if not changed:
+        return None
+    incoming_pct, _ = location_for_kosync(loc)
+    return {
+        "document": document,
+        "device": current.get("device"),
+        "device_percentage": cur_pct,
+        "baseline_percentage": base_pct,
+        "kennel_percentage": incoming_pct,
+        "timestamp": cur_ts,
+    }
+
+
+def sync_location_to_kosync(
+    item_id: str, loc: dict[str, Any] | None, *, force: bool = False
+) -> None:
     """Push Kennel reader progress to kosync without replacing stored CFI/scroll."""
     if not loc:
         return
@@ -116,6 +184,7 @@ def sync_location_to_kosync(item_id: str, loc: dict[str, Any] | None) -> None:
         percentage=percentage,
         progress=progress,
         device="BookPup web",
+        force=force,
     )
 
 

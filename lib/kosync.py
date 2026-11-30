@@ -280,7 +280,14 @@ def put_progress(body: dict[str, Any]) -> tuple[int, dict]:
     return 200, {"document": document, "timestamp": timestamp}
 
 
-def sync_reading_to_document(item_id: str, *, percentage: float | None, progress: str | None, device: str) -> None:
+def sync_reading_to_document(
+    item_id: str,
+    *,
+    percentage: float | None,
+    progress: str | None,
+    device: str,
+    force: bool = False,
+) -> None:
     row = library.get_item_row(item_id)
     if not row or not library.is_registered(row):
         return
@@ -291,6 +298,9 @@ def sync_reading_to_document(item_id: str, *, percentage: float | None, progress
         library.set_file_digests(item_id, partial, fname_md5)
     else:
         partial = str(partial)
+    alias = str(row.get("kosync_document_id") or "").lower()
+    catalog_partial = str(partial).lower()
+    document = alias if alias and alias != catalog_partial else catalog_partial
     if percentage is None and progress is None:
         return
     if percentage is None:
@@ -298,11 +308,11 @@ def sync_reading_to_document(item_id: str, *, percentage: float | None, progress
     if progress is None:
         progress = "0"
     timestamp = int(time.time() * 1000)
-    partial = partial.lower()
-    if not _valid_document_id(partial):
+    document = document.lower()
+    if not _valid_document_id(document):
         return
     row = {
-        "document": partial,
+        "document": document,
         "progress": str(progress),
         "percentage": float(percentage),
         "device": device[:120],
@@ -312,7 +322,7 @@ def sync_reading_to_document(item_id: str, *, percentage: float | None, progress
     with _lock:
         data = _load()
         docs = data.setdefault("documents", {})
-        existing = docs.get(partial)
+        existing = docs.get(document)
         if existing and device.lower().startswith("bookpup"):
             try:
                 old_pct = float(existing.get("percentage") or 0)
@@ -320,9 +330,15 @@ def sync_reading_to_document(item_id: str, *, percentage: float | None, progress
             except (TypeError, ValueError):
                 old_pct = new_pct = 0.0
             old_dev = str(existing.get("device") or "").lower()
-            if new_pct <= 0.001 and old_pct > 0.01:
+            if not old_dev.startswith("bookpup") and new_pct <= 0.001 and old_pct > 0.01:
                 return
-        denied = _upsert_document(docs, partial, row)
+            if (
+                not force
+                and not old_dev.startswith("bookpup")
+                and old_pct > new_pct + 0.01
+            ):
+                return
+        denied = _upsert_document(docs, document, row)
         if denied:
             return
         _save(data)
@@ -333,7 +349,7 @@ def sync_reading_to_document(item_id: str, *, percentage: float | None, progress
         device=device,
         device_id="bookpup-web",
         synced_at=int(timestamp / 1000),
-        document_id=partial,
+        document_id=document,
         update_reading_state=False,
     )
 

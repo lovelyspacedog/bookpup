@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.22
+
+- **Reader:** Kennel **Read** asks before overwriting **kosync** when e-reader progress changed since you opened the book (KOReader stays source of truth unless you confirm).
+
 ## 1.8.21
 
 - **Kennel:** KOReader sync picker shows **book titles** (device metadata, catalog links, or linked fingerprints). Kosync now stores optional **metadata** from KOReader when **Send document metadata** is enabled.

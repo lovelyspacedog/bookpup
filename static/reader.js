@@ -38,6 +38,7 @@
   let activeAuthHeader = null;
   let activeSharedOwner = null;
   let readingState = null;
+  let kosyncBaseline = null;
   let saveTimer = null;
   let epubSpread = localStorage.getItem("bookpupEpubSpread") === "always" ? "always" : "none";
   let activeTxtLength = 0;
@@ -468,6 +469,51 @@
     return null;
   }
 
+  function captureKosyncBaseline() {
+    const k = readingState?.kosync;
+    if (!k || typeof k !== "object") {
+      kosyncBaseline = null;
+      return;
+    }
+    const dev = String(k.device || "").toLowerCase();
+    if (!dev || dev.startsWith("bookpup")) {
+      kosyncBaseline = null;
+      return;
+    }
+    const doc = String(k.document || readingState?.kosync_document_id || "").toLowerCase();
+    if (!/^[0-9a-f]{32}$/.test(doc)) {
+      kosyncBaseline = null;
+      return;
+    }
+    kosyncBaseline = {
+      document: doc,
+      percentage: k.percentage,
+      timestamp: k.timestamp,
+      device: k.device,
+    };
+  }
+
+  function pctLabel(frac) {
+    const n = Number(frac);
+    if (Number.isNaN(n)) return "—";
+    return Math.round(n * 1000) / 10 + "%";
+  }
+
+  async function postReadingLocation(authHeader, loc, overwriteKosync) {
+    const res = await fetch("/api/library/" + encodeURIComponent(activeItemId) + "/reading", {
+      method: "POST",
+      headers: { ...authHeaders(authHeader), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        location: loc,
+        ...(kosyncBaseline ? { kosync_baseline: kosyncBaseline } : {}),
+        ...(overwriteKosync ? { overwrite_kosync: true } : {}),
+        ...(activeSharedOwner ? { owner: activeSharedOwner } : {}),
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    return { res, data };
+  }
+
   async function saveReadingLocation(authHeader) {
     if (!activeItemId) return;
     const loc = currentLocationSnapshot();
@@ -483,14 +529,28 @@
       return;
     }
     try {
-      await fetch("/api/library/" + encodeURIComponent(activeItemId) + "/reading", {
-        method: "POST",
-        headers: { ...authHeaders(authHeader), "Content-Type": "application/json" },
-        body: JSON.stringify({
-          location: loc,
-          ...(activeSharedOwner ? { owner: activeSharedOwner } : {}),
-        }),
-      });
+      let { res, data } = await postReadingLocation(authHeader, loc, false);
+      if (res.status === 409 && data.kosync_conflict) {
+        const c = data.kosync_conflict;
+        const ok = window.confirm(
+          "Your " +
+            (c.device || "e-reader") +
+            " progress on kosync is now " +
+            pctLabel(c.device_percentage) +
+            (c.baseline_percentage != null
+              ? " (was " + pctLabel(c.baseline_percentage) + " when you opened Kennel Read)"
+              : "") +
+            ".\n\nKennel would save " +
+            pctLabel(c.kennel_percentage) +
+            " and overwrite the e-reader record.\n\nOverwrite kosync with Kennel’s position?"
+        );
+        if (!ok) return;
+        ({ res, data } = await postReadingLocation(authHeader, loc, true));
+      }
+      if (res.ok && data.location != null) {
+        readingState = data;
+        captureKosyncBaseline();
+      }
     } catch (_e) {
       /* best effort */
     }
@@ -728,6 +788,7 @@
     activeAuthHeader = null;
     activeSharedOwner = null;
     readingState = null;
+    kosyncBaseline = null;
     clearComicDebugUi();
   }
 
@@ -1213,6 +1274,7 @@
     epubResumeSettling = activeViewConverted;
     if (activeItemId) {
       readingState = await fetchReading(activeItemId, authHeader);
+      captureKosyncBaseline();
     }
     const startLoc = readingState && readingState.location;
     if (bookmarkBtn) bookmarkBtn.onclick = () => void addBookmark(authHeader);

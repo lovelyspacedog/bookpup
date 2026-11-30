@@ -626,6 +626,10 @@ def handle_post(handler: RequestHandler, path: str, body: dict) -> bool:
         loc = body.get("location")
         if loc is not None and not isinstance(loc, dict):
             raise ValueError("location must be an object")
+        baseline = body.get("kosync_baseline")
+        if baseline is not None and not isinstance(baseline, dict):
+            raise ValueError("kosync_baseline must be an object")
+        overwrite_kosync = bool(body.get("overwrite_kosync"))
         if shared:
             from .. import library_shares
             from .. import user_paths
@@ -635,17 +639,45 @@ def handle_post(handler: RequestHandler, path: str, body: dict) -> bool:
             user_paths.set_user(shared)
             try:
                 library.item_path(item_id)
+                if loc and not overwrite_kosync:
+                    conflict = reading.kosync_baseline_conflict(item_id, baseline, loc)
+                    if conflict:
+                        handler.send_json(
+                            409,
+                            {
+                                "error": "E-reader progress changed on kosync",
+                                "kosync_conflict": conflict,
+                                "reading": reading.get_state(
+                                    item_id, shared_owner=shared
+                                ),
+                            },
+                        )
+                        return True
                 state = reading.set_location(item_id, loc, shared_owner=shared)
                 if loc:
-                    reading.sync_location_to_kosync(item_id, loc)
+                    reading.sync_location_to_kosync(
+                        item_id, loc, force=overwrite_kosync
+                    )
                 handler.send_json(200, state)
             finally:
                 user_paths.set_user(handler._current_user)
         else:
             library.item_path(item_id)
+            if loc and not overwrite_kosync:
+                conflict = reading.kosync_baseline_conflict(item_id, baseline, loc)
+                if conflict:
+                    handler.send_json(
+                        409,
+                        {
+                            "error": "E-reader progress changed on kosync",
+                            "kosync_conflict": conflict,
+                            "reading": reading.get_state(item_id),
+                        },
+                    )
+                    return True
             state = reading.set_location(item_id, loc)
             if loc:
-                reading.sync_location_to_kosync(item_id, loc)
+                reading.sync_location_to_kosync(item_id, loc, force=overwrite_kosync)
             handler.send_json(200, state)
         return True
     if path.startswith("/api/library/") and path.endswith("/bookmarks"):
