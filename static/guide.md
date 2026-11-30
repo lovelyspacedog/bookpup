@@ -39,6 +39,7 @@ You can sniff many times, fetch several books, then catalog when you are ready. 
 ## Page 4 — Dig for ideas
 
 - Open **Dig** (between **Sniff** and **Kennel**) when you want suggestions without inventing a query.
+- Use the **pill row** at the top to switch sources: **From your kennel**, **Along the trail**, or **Popular on the trail** (counts in parentheses).
 - **From your kennel** — more by authors, tags, and series you already tagged.
 - **Along the trail** — related titles from Open Library (needs the server online); short descriptions when available.
 - **Popular on the trail** — bundled list plus optional auto-refresh: set `dig_bestsellers_url` in server config to an HTTPS JSON feed (same shape as `static/data/dig-bestsellers.json`).

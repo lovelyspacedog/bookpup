@@ -2,9 +2,11 @@
   "use strict";
 
   const root = document.getElementById("dig-sections");
+  const segNav = document.getElementById("dig-segments");
   const msgEl = document.getElementById("dig-msg");
   let loaded = false;
   let digBlurbSniffQuery = "";
+  let activeDigSectionId = "";
 
   function setMsg(text, kind) {
     if (!msgEl) return;
@@ -89,9 +91,11 @@
       authors +
       blurbBlock +
       reason +
-      badge +
       "</div></div>" +
-      '<button type="button" class="bp-btn bp-dig-sniff">Sniff this</button>';
+      '<div class="bp-dig-card__foot">' +
+      badge +
+      '<button type="button" class="bp-btn bp-dig-sniff">Sniff this</button>' +
+      "</div>";
     if (descRaw) {
       const more = document.createElement("button");
       more.type = "button";
@@ -108,11 +112,60 @@
     return card;
   }
 
+  function pickDefaultSectionId(sections) {
+    const withItems = sections.find((s) => (s.items || []).length);
+    return (withItems || sections[0])?.id || "";
+  }
+
+  function setActiveDigSection(id) {
+    if (!id || id === activeDigSectionId) return;
+    activeDigSectionId = id;
+  }
+
+  function applyDigSectionVisibility() {
+    if (!root) return;
+    root.querySelectorAll(".bp-dig-section").forEach((el) => {
+      const on = el.dataset.digSection === activeDigSectionId;
+      el.classList.toggle("bp-dig-section--active", on);
+      el.hidden = !on;
+    });
+    segNav?.querySelectorAll(".bp-dig-seg").forEach((btn) => {
+      const on = btn.dataset.digSection === activeDigSectionId;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  }
+
+  function renderDigSegments(sections) {
+    if (!segNav) return;
+    segNav.innerHTML = "";
+    sections.forEach((section) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "bp-dig-seg";
+      btn.dataset.digSection = section.id || "";
+      btn.setAttribute("role", "tab");
+      const count = (section.items || []).length;
+      const label = section.title || "Picks";
+      btn.textContent = count ? label + " (" + count + ")" : label;
+      btn.setAttribute("aria-selected", "false");
+      btn.addEventListener("click", () => {
+        setActiveDigSection(section.id || "");
+        applyDigSectionVisibility();
+      });
+      segNav.appendChild(btn);
+    });
+    segNav.classList.remove("hidden");
+    segNav.hidden = sections.length < 2;
+  }
+
   function renderSection(section) {
     const wrap = document.createElement("section");
     wrap.className = "bp-dig-section" + (section.id ? " bp-dig-section--" + section.id : "");
+    wrap.dataset.digSection = section.id || "";
+    wrap.hidden = true;
     const h = document.createElement("h2");
-    h.className = "bp-dig-section__title";
+    h.className = "bp-dig-section__title visually-hidden";
     h.textContent = section.title || "";
     wrap.appendChild(h);
     const items = section.items || [];
@@ -143,6 +196,11 @@
     if (!root) return;
     if (!loaded) {
       root.innerHTML = '<p class="muted">Digging up ideas…</p>';
+      if (segNav) {
+        segNav.innerHTML = "";
+        segNav.hidden = true;
+        segNav.classList.add("hidden");
+      }
     }
     setMsg("", "");
     try {
@@ -151,6 +209,9 @@
       const sections = data.sections || [];
       root.innerHTML = "";
       sections.forEach((sec) => root.appendChild(renderSection(sec)));
+      renderDigSegments(sections);
+      activeDigSectionId = pickDefaultSectionId(sections);
+      applyDigSectionVisibility();
       const warnLines = (data.warnings || []).map(warningCopy).filter(Boolean);
       if (warnLines.length) setMsg(warnLines.join(" "), "info");
     } catch (err) {

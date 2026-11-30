@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.28
+
+- **UX — Dig:** Three cramped columns replaced with **source pills** and one full-width pick list; cards use a tighter cover + **Sniff this** footer row.
+
 ## 1.8.27
 
 - **Fix — Reader:** Device↔epub % anchor locks only after resume settles (stops locking at ~0% and jumping to ~53% on Next).
