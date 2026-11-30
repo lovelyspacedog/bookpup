@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.26
+
+- **Fix — Reader:** Converted MOBI progress bar maps **e-reader %** across paging (Kindle ~7% vs epub.js ~53% at the same place — no jump on Next).
+
 ## 1.8.25
 
 - **Fix — Reader:** Converted MOBI/AZW keeps **e-reader %** on the progress bar after resume (no jump when epub.js spine % differs). Stale **BookPup web** reading is reset from linked device kosync on open.
