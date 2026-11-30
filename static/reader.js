@@ -39,6 +39,7 @@
   let activeSharedOwner = null;
   let readingState = null;
   let kosyncBaseline = null;
+  let epubDeviceResumeRatio = null;
   let saveTimer = null;
   let epubSpread = localStorage.getItem("bookpupEpubSpread") === "always" ? "always" : "none";
   let activeTxtLength = 0;
@@ -789,7 +790,13 @@
     activeSharedOwner = null;
     readingState = null;
     kosyncBaseline = null;
+    epubDeviceResumeRatio = null;
     clearComicDebugUi();
+  }
+
+  function clearEpubDeviceResumeRatio() {
+    epubDeviceResumeRatio = null;
+    epubResumeSettling = false;
   }
 
   function fail(msg, debugStderr) {
@@ -1192,6 +1199,10 @@
     }
 
     const onRelocated = (loc) => {
+      if (activeViewConverted && epubDeviceResumeRatio != null) {
+        setProgress(epubDeviceResumeRatio);
+        if (epubResumeSettling) return;
+      }
       const p = loc?.start?.percentage;
       if (typeof p === "number") setProgress(p);
       scheduleSaveReading(activeAuthHeader);
@@ -1200,6 +1211,10 @@
     activeBook.locations
       .generate(1200)
       .then(() => {
+        if (activeViewConverted && epubDeviceResumeRatio != null) {
+          setProgress(epubDeviceResumeRatio);
+          return;
+        }
         const loc = activeRendition.currentLocation();
         if (loc?.start?.percentage != null) setProgress(loc.start.percentage);
       })
@@ -1214,12 +1229,14 @@
 
   function goEpubPrev() {
     if (!activeRendition) return;
+    clearEpubDeviceResumeRatio();
     if (epubScrolled) scrollEpubStep(-1);
     else activeRendition.prev();
   }
 
   function goEpubNext() {
     if (!activeRendition) return;
+    clearEpubDeviceResumeRatio();
     if (epubScrolled) scrollEpubStep(1);
     else activeRendition.next();
   }
@@ -1277,6 +1294,15 @@
       captureKosyncBaseline();
     }
     const startLoc = readingState && readingState.location;
+    epubDeviceResumeRatio = null;
+    if (
+      activeViewConverted &&
+      startLoc?.type === "koreader" &&
+      readingState?.device_synced
+    ) {
+      const devicePct = normalizeKoreaderRatio(startLoc.percentage);
+      if (devicePct != null && devicePct > 0.001) epubDeviceResumeRatio = devicePct;
+    }
     if (bookmarkBtn) bookmarkBtn.onclick = () => void addBookmark(authHeader);
     renderBookmarks(authHeader);
 
@@ -1454,9 +1480,10 @@
           }
         }
         await openEpubAtResume(flow, resume, meta.converted);
+        if (epubDeviceResumeRatio != null) setProgress(epubDeviceResumeRatio);
         if (meta.converted) {
           setTimeout(() => {
-            epubResumeSettling = false;
+            if (epubDeviceResumeRatio == null) epubResumeSettling = false;
           }, 3000);
           if (readingState?.device_synced === false && msgEl) {
             msgEl.textContent =

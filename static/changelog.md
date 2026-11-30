@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.25
+
+- **Fix — Reader:** Converted MOBI/AZW keeps **e-reader %** on the progress bar after resume (no jump when epub.js spine % differs). Stale **BookPup web** reading is reset from linked device kosync on open.
+
 ## 1.8.24
 
 - **Fix — Kennel/KOReader:** Kennel **Read** no longer overwrites the **linked device fingerprint** on kosync (~77% web clobbering ~7% Kindle). Web progress is stored under the Kennel file hash instead.

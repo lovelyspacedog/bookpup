@@ -412,6 +412,34 @@ def get_state(item_id: str, *, shared_owner: str | None = None) -> dict:
         and _normalize_koreader_fraction(kosync_row.get("percentage")) is not None
         and (_normalize_koreader_fraction(kosync_row.get("percentage")) or 0) > 0.001
     )
+    if (
+        sync_ok
+        and converted
+        and alias
+        and isinstance(location, dict)
+        and location.get("type") == "koreader"
+        and isinstance(stored, dict)
+    ):
+        lib_dev = str(lib_row.get("koreader_device") or "").lower()
+        stored_pct = _normalize_koreader_fraction(stored.get("percentage"))
+        eff_pct = _normalize_koreader_fraction(location.get("percentage"))
+        if lib_dev.startswith("bookpup") and stored_pct is not None and eff_pct is not None:
+            if abs(stored_pct - eff_pct) > 0.03:
+                set_location(item_id, location, shared_owner=shared_owner)
+                if kosync_row:
+                    ts = int(kosync_row.get("timestamp") or 0)
+                    if ts > 10_000_000_000:
+                        ts = int(ts / 1000)
+                    library.apply_koreader_progress(
+                        item_id,
+                        progress=str(location.get("progress") or ""),
+                        percentage=eff_pct,
+                        device=str(kosync_row.get("device") or "KOReader"),
+                        device_id=str(kosync_row.get("device_id") or ""),
+                        synced_at=ts or int(time.time()),
+                        document_id=alias,
+                        update_reading_state=False,
+                    )
     return {
         "item_id": item_id,
         "location": location,
