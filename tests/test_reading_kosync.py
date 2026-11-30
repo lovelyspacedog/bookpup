@@ -73,5 +73,66 @@ class ReadingKosyncTests(unittest.TestCase):
         self.assertAlmostEqual(doc[partial]["percentage"], 0.42)
 
 
+    def test_mobi_koreader_location_uses_percentage_not_epub_cfi(self) -> None:
+        row = {"format": "mobi"}
+        loc = library._reading_location_from_koreader(
+            row,
+            progress="epubcfi(/6/2!/4/8)",
+            percentage=0.12,
+        )
+        self.assertEqual(loc["type"], "koreader")
+        self.assertAlmostEqual(loc["percentage"], 0.12)
+
+    def test_web_sync_does_not_zero_device_kosync(self) -> None:
+        partial = "a" * 32
+        with kosync._lock:
+            kosync._save(
+                {
+                    "documents": {
+                        partial: {
+                            "document": partial,
+                            "progress": "epubcfi(/6/4)",
+                            "percentage": 0.25,
+                            "device": "Kobo",
+                            "device_id": "dev",
+                            "timestamp": 1,
+                        }
+                    }
+                }
+            )
+        from lib import file_digest
+
+        lib_dir = user_paths.library_dir()
+        book = lib_dir / "mobi.mobi"
+        book.write_bytes(b"y" * 5000)
+        real_partial = file_digest.partial_md5(book)
+        idx = json.loads(user_paths.library_index().read_text())
+        idx["items"][0]["filename"] = "mobi.mobi"
+        idx["items"][0]["format"] = "mobi"
+        idx["items"][0]["partial_md5"] = real_partial
+        user_paths.library_index().write_text(json.dumps(idx))
+        with kosync._lock:
+            kosync._save(
+                {
+                    "documents": {
+                        real_partial: {
+                            "document": real_partial,
+                            "progress": "epubcfi(/6/4)",
+                            "percentage": 0.25,
+                            "device": "Kobo",
+                            "device_id": "dev",
+                            "timestamp": 1,
+                        }
+                    }
+                }
+            )
+        reading.sync_location_to_kosync(
+            "it1",
+            {"type": "epub", "cfi": "epubcfi(/6/2)", "percentage": 0},
+        )
+        doc = json.loads(kosync.KOSYNC_STATE.read_text())["documents"][real_partial]
+        self.assertAlmostEqual(doc["percentage"], 0.25)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -506,22 +506,23 @@
 
   function epubResumeFromLocation(startLoc, flow, converted) {
     const out = { cfi: undefined, ratio: null };
+    const allowCfi = !converted;
     if (!startLoc) return out;
     if (startLoc.type === "epub") {
-      if (startLoc.cfi && (flow === "paginated" || converted)) out.cfi = startLoc.cfi;
-      if (flow === "scrolled") {
-        out.ratio =
-          typeof startLoc.scroll === "number"
-            ? startLoc.scroll
-            : typeof startLoc.percentage === "number"
-              ? startLoc.percentage
-              : null;
-      }
+      if (allowCfi && startLoc.cfi && flow === "paginated") out.cfi = startLoc.cfi;
+      const ratio =
+        typeof startLoc.scroll === "number"
+          ? startLoc.scroll
+          : typeof startLoc.percentage === "number"
+            ? normalizeKoreaderRatio(startLoc.percentage)
+            : null;
+      if (flow === "scrolled") out.ratio = ratio;
+      else if (converted && ratio != null && ratio > 0.001) out.ratio = ratio;
       return out;
     }
     if (startLoc.type === "koreader") {
       const prog = String(startLoc.progress || "").trim();
-      if (prog && /^epubcfi\(/i.test(prog) && (flow === "paginated" || converted)) {
+      if (allowCfi && prog && /^epubcfi\(/i.test(prog) && flow === "paginated") {
         out.cfi = prog;
       }
       out.ratio = normalizeKoreaderRatio(startLoc.percentage);
@@ -529,19 +530,26 @@
     return out;
   }
 
-  async function openEpubAtResume(flow, resume) {
-    await withTimeout(activeRendition.display(resume.cfi), 60000, "EPUB render");
-    if (!resume.cfi && resume.ratio != null && flow === "paginated") {
-      try {
-        await activeBook.locations.generate(1200);
-        const pctCfi = activeBook.locations.cfiFromPercentage(resume.ratio);
-        if (pctCfi) await withTimeout(activeRendition.display(pctCfi), 60000, "EPUB resume");
-      } catch (_e) {
-        /* percentage resume best effort */
+  async function openEpubAtResume(flow, resume, converted) {
+    const useCfi = !!resume.cfi;
+    await withTimeout(
+      activeRendition.display(useCfi ? resume.cfi : undefined),
+      60000,
+      "EPUB render"
+    );
+    if (resume.ratio != null && resume.ratio > 0.001 && flow === "paginated") {
+      if (!useCfi || converted) {
+        try {
+          await activeBook.locations.generate(1200);
+          const pctCfi = activeBook.locations.cfiFromPercentage(resume.ratio);
+          if (pctCfi) await withTimeout(activeRendition.display(pctCfi), 60000, "EPUB resume");
+        } catch (_e) {
+          /* percentage resume best effort */
+        }
       }
     }
     if (flow === "scrolled" && resume.ratio != null) {
-      setTimeout(() => restoreScrollRatio(resume.ratio), resume.cfi ? 850 : 500);
+      setTimeout(() => restoreScrollRatio(resume.ratio), useCfi ? 850 : 500);
     }
   }
 
@@ -1357,7 +1365,15 @@
         }
 
         const resume = epubResumeFromLocation(startLoc, flow, meta.converted);
-        await openEpubAtResume(flow, resume);
+        if (
+          meta.converted &&
+          (resume.ratio == null || resume.ratio <= 0.001) &&
+          meta.koreader_percentage != null &&
+          meta.koreader_percentage !== ""
+        ) {
+          resume.ratio = normalizeKoreaderRatio(Number(meta.koreader_percentage));
+        }
+        await openEpubAtResume(flow, resume, meta.converted);
 
         epubNav.classList.remove("hidden");
         stopResize = bindReaderResize(host, layoutH);

@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.15
+
+- **Fix — Kennel/KOReader:** MOBI and other converted formats resume by **synced %** (not KOReader CFI on the derived EPUB). Kennel reader no longer overwrites e-reader kosync with 0% at open.
+
 ## 1.8.14
 
 - **Sniff/Fetch:** Queued and running downloads count toward each pup's kennel quota (staging bytes plus a declared reserve from offer size, or 64 MB when unknown); import sessions still reserve as before.

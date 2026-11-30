@@ -625,6 +625,18 @@ def item_id_for_document(document: str) -> str | None:
 def _reading_location_from_koreader(row: dict, progress: str | None, percentage: float | None) -> dict | None:
     fmt = _norm_format(str(row.get("format") or ""))
     prog = (progress or "").strip()
+    # Kennel reads MOBI/AZW/Calibre-derived EPUBs — KOReader CFIs target the source file, not derived EPUB.
+    if fmt in {"mobi", "azw3", "azw", "prc", "fb2", "lit", "chm", "rtf", "djvu"}:
+        pct = float(percentage) if percentage is not None else None
+        if pct is not None and pct > 1.0001:
+            pct = pct / 100.0
+        if pct is not None or prog:
+            return {
+                "type": "koreader",
+                "progress": prog or None,
+                "percentage": pct if pct is not None else 0.0,
+            }
+        return None
     if fmt == "pdf":
         page = None
         if prog.isdigit():
