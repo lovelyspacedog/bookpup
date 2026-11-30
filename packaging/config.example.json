@@ -16,7 +16,7 @@
   "slskd_api_key": "",
   "study_openai_default_model": "gpt-4o-mini",
   "study_openai_base_url": "https://api.openai.com/v1",
-  "study_xai_default_model": "grok-3-mini",
+  "study_xai_default_model": "grok-4.20-0309-non-reasoning",
   "study_xai_base_url": "https://api.x.ai/v1",
   "slskd_username": "",
   "slskd_password": "",

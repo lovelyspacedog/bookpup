@@ -17,7 +17,7 @@ def default_model() -> str:
 
 
 def default_xai_model() -> str:
-    return str(load_config().get("study_xai_default_model") or "grok-3-mini")
+    return str(load_config().get("study_xai_default_model") or "grok-4.20-0309-non-reasoning")
 
 
 def api_vendor(api_key: str) -> str:

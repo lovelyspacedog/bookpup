@@ -1,8 +1,12 @@
 # BookPup changelog
 
+## 1.8.31
+
+- **Reader — Study:** xAI default model **grok-4.20-0309-non-reasoning** (cheapest current tier on xAI; no reasoning-token overhead for summaries). OpenAI default stays **gpt-4o-mini**.
+
 ## 1.8.30
 
-- **Reader — Study:** accepts **xAI** keys (`xai-…`) and routes them to the xAI API (default model **grok-3-mini**); OpenAI keys unchanged.
+- **Reader — Study:** accepts **xAI** keys (`xai-…`) and routes them to the xAI API; OpenAI keys unchanged.
 
 ## 1.8.29
 

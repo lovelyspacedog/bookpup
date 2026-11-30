@@ -8,7 +8,7 @@ import secrets
 import sys
 from pathlib import Path
 
-VERSION = "1.8.30"
+VERSION = "1.8.31"
 CONFIG_DIR = Path.home() / ".config" / "bookpup"
 CONFIG_FILE = CONFIG_DIR / "config.json"
 JOBS_DIR = CONFIG_DIR / "jobs"
@@ -103,7 +103,7 @@ def load_config() -> dict:
     config.setdefault("ai_prompt_version", 1)
     config.setdefault("study_openai_default_model", "gpt-4o-mini")
     config.setdefault("study_openai_base_url", "https://api.openai.com/v1")
-    config.setdefault("study_xai_default_model", "grok-3-mini")
+    config.setdefault("study_xai_default_model", "grok-4.20-0309-non-reasoning")
     config.setdefault("study_xai_base_url", "https://api.x.ai/v1")
     config.setdefault("xdcc_search_enabled", True)
     config.setdefault("xdcc_search_url", "")
