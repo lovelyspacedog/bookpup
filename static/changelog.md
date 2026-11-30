@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.41
+
+- **UX — Maintenance:** rapid deploys show a **dismissible banner** only — BookPup stays fully usable (no full-page lockout).
+
 ## 1.8.40
 
 - **Pup guide:** pages aligned with sniff sources, API keys, and maintenance; **Ask the guide** (OpenAI/xAI key on **Your tag**) answers from the walkthrough text.

@@ -19,9 +19,8 @@ WINDOW_SECONDS = 30 * 60
 THRESHOLD = 3
 _EVENTS_FILE = core.CONFIG_DIR / "deploy_rollout.json"
 MESSAGE = (
-    "BookPup is getting updates right now. The server may restart often, "
-    "so you might be signed out or disconnected until shipping slows down. "
-    "Thanks for waiting — normal reading and sniffing will be back soon."
+    "Updates are rolling out — the server may restart and sign you out more often "
+    "for a little while. You can keep using BookPup; just save work in progress if you can."
 )
 
 

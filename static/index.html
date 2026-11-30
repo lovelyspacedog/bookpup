@@ -19,6 +19,17 @@
     <link rel="stylesheet" href="/static/bookpup.css?v=__VERSION__" />
   </head>
   <body>
+    <div
+      id="bp-maintenance-banner"
+      class="bp-maintenance-banner hidden"
+      role="status"
+      aria-live="polite"
+    >
+      <p id="bp-maintenance-banner-text" class="bp-maintenance-banner__text"></p>
+      <button type="button" id="bp-maintenance-banner-dismiss" class="bp-btn bp-maintenance-banner__dismiss">
+        Dismiss
+      </button>
+    </div>
     <section id="login-screen" class="bp-login">
       <form
         id="login-form"
@@ -87,17 +98,6 @@
         </button>
         <p id="login-msg" class="bp-msg muted"></p>
       </form>
-    </section>
-    <section id="maintenance-screen" class="bp-login hidden" aria-live="polite">
-      <article class="bp-card bp-login-card">
-        <h1>Maintenance mode</h1>
-        <p id="maintenance-copy" class="muted">
-          BookPup is getting updates right now. The server may restart often, so you might be
-          signed out or disconnected until shipping slows down. Thanks for waiting — normal
-          reading and sniffing will be back soon.
-        </p>
-        <p class="muted">This page will refresh when maintenance ends.</p>
-      </article>
     </section>
     <div id="app-shell" class="hidden bp-page">
     <header class="bp-header">

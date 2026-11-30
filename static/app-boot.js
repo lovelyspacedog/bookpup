@@ -3,31 +3,46 @@
   const CSRF = BP.CSRF;
   const COVER_MAX_BYTES = BP.COVER_MAX_BYTES;
   let maintenancePoll = null;
+  const MAINT_DISMISS_KEY = "bookpupMaintDismiss";
 
-  function showMaintenance(message) {
-    document.getElementById("login-screen")?.classList.add("hidden");
-    document.getElementById("app-shell")?.classList.add("hidden");
-    const copy = document.getElementById("maintenance-copy");
-    if (copy && message) copy.textContent = message;
-    document.getElementById("maintenance-screen")?.classList.remove("hidden");
+  function syncMaintenanceBanner(cfg) {
+    const banner = document.getElementById("bp-maintenance-banner");
+    const text = document.getElementById("bp-maintenance-banner-text");
+    if (!banner || !text) return;
+    if (cfg && cfg.maintenance_mode) {
+      text.textContent =
+        cfg.maintenance_message ||
+        "Updates in progress — you may be signed out if the server restarts.";
+      const dismissed = sessionStorage.getItem(MAINT_DISMISS_KEY) === "1";
+      banner.classList.toggle("hidden", dismissed);
+    } else {
+      banner.classList.add("hidden");
+      sessionStorage.removeItem(MAINT_DISMISS_KEY);
+    }
+  }
+
+  function startMaintenancePoll() {
     if (maintenancePoll) return;
     maintenancePoll = setInterval(async () => {
       try {
         const c = await BP.fetchPublic("/api/config");
-        if (c && !c.maintenance_mode) window.location.reload();
+        syncMaintenanceBanner(c);
       } catch (_e) {
         /* offline */
       }
-    }, 20000);
+    }, 45000);
   }
+
+  document.getElementById("bp-maintenance-banner-dismiss")?.addEventListener("click", () => {
+    document.getElementById("bp-maintenance-banner")?.classList.add("hidden");
+    sessionStorage.setItem(MAINT_DISMISS_KEY, "1");
+  });
 
   async function boot() {
     try {
       const cfg = await BP.fetchPublic("/api/config");
-      if (cfg && cfg.maintenance_mode) {
-        showMaintenance(cfg.maintenance_message);
-        return;
-      }
+      syncMaintenanceBanner(cfg);
+      if (cfg && cfg.maintenance_mode) startMaintenancePoll();
       const loginUser = document.getElementById("login-user");
       if (cfg && cfg.username && loginUser && !loginUser.value) {
         loginUser.value = cfg.username;
@@ -92,4 +107,5 @@
   boot();
   // exports
   BP.boot = boot;
+  BP.syncMaintenanceBanner = syncMaintenanceBanner;
 })(window.BookPup);

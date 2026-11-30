@@ -28,10 +28,6 @@ def index_html() -> bytes:
     return _versioned_text("index.html")
 
 
-def maintenance_html() -> bytes:
-    return _versioned_text("maintenance.html")
-
-
 def service_worker_js() -> bytes:
     return _versioned_text("sw.js")
 
@@ -54,10 +50,7 @@ def resolve_static(rel: str) -> Path | None:
 
 def route_get_public(handler: RequestHandler, path: str) -> None:
     if path in ("/", "/index.html"):
-        from ..maintenance_mode import is_maintenance_active
-
-        body = maintenance_html() if is_maintenance_active() else index_html()
-        handler.send_bytes(body, "text/html; charset=utf-8")
+        handler.send_bytes(index_html(), "text/html; charset=utf-8")
     elif path == "/manifest.webmanifest":
         handler.send_bytes(web_manifest(), STATIC_MIME[".webmanifest"])
     elif path == "/sw.js":

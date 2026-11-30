@@ -81,7 +81,7 @@ class MaintenanceIndexTests(unittest.TestCase):
         self.tmp.cleanup()
         core._config = None
 
-    def test_index_switches_to_maintenance_page(self) -> None:
+    def test_index_stays_full_app_during_maintenance(self) -> None:
         import time
         import urllib.request
 
@@ -89,8 +89,8 @@ class MaintenanceIndexTests(unittest.TestCase):
         maintenance_mode.record_deploy_commits(["a", "b", "c"], now=now)
         with urllib.request.urlopen(self.base + "/", timeout=5) as resp:
             html = resp.read().decode()
-        self.assertIn("Maintenance mode", html)
-        self.assertNotIn('id="app-shell"', html)
+        self.assertIn('id="app-shell"', html)
+        self.assertIn("bp-maintenance-banner", html)
 
 
 if __name__ == "__main__":

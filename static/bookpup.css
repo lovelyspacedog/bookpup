@@ -33,6 +33,36 @@ body {
   background-image: none;
 }
 
+.bp-maintenance-banner {
+  position: sticky;
+  top: 0;
+  z-index: 1200;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0.65rem max(1rem, env(safe-area-inset-right)) 0.65rem max(1rem, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--accent, #2ee6ff) 22%, var(--raised, #14141f));
+  border-bottom: 1px solid var(--line-strong, #333);
+  box-shadow: var(--shadow-1, 0 2px 8px rgb(0 0 0 / 0.35));
+}
+
+.bp-maintenance-banner.hidden {
+  display: none;
+}
+
+.bp-maintenance-banner__text {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.bp-maintenance-banner__dismiss {
+  flex-shrink: 0;
+}
+
 .bp-page {
   max-width: 52rem;
   margin: 0 auto;
