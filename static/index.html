@@ -1221,7 +1221,14 @@
           <input type="text" id="lib-kosync-md5" class="bp-input" maxlength="32" spellcheck="false" autocomplete="off" placeholder="e.g. 5e1d01bc…" />
           <p class="muted">or upload the file from your e-reader:</p>
           <input type="file" id="lib-kosync-file" class="bp-input" accept=".mobi,.azw3,.azw,.prc,.epub,.pdf" />
-          <p id="lib-kosync-status" class="bp-msg muted" aria-live="polite"></p>
+          <div id="lib-kosync-steps" class="bp-kosync-steps hidden" aria-live="polite"></div>
+          <div id="lib-kosync-progress" class="bp-progress hidden" aria-live="polite">
+            <div class="bp-progress-track">
+              <div id="lib-kosync-progress-fill" class="bp-progress-fill"></div>
+            </div>
+            <span id="lib-kosync-progress-label" class="bp-progress-label">0%</span>
+          </div>
+          <p id="lib-kosync-status" class="bp-msg muted" role="alert"></p>
           <div class="bp-dialog__actions">
             <button type="button" id="lib-kosync-apply" class="bp-btn primary">Link &amp; apply</button>
           </div>

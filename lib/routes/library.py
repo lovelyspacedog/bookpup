@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import mimetypes
+import re
 from pathlib import Path
 
 from .. import (
@@ -207,6 +208,18 @@ def handle_get(handler: RequestHandler, path: str, qs: dict) -> bool:
     return False
 
 
+_KOSYNC_LINK_SESSION_RE = re.compile(
+    r"^/api/library/([^/]+)/kosync-link/session/([^/]+)(/chunk|/finish)$"
+)
+
+
+def _kosync_link_parts(path: str, suffix: str) -> tuple[str, str]:
+    m = _KOSYNC_LINK_SESSION_RE.match(path)
+    if not m or m.group(3) != suffix:
+        raise ValueError("Invalid KOReader link session path")
+    return m.group(1), m.group(2)
+
+
 def _import_session_id(path: str, suffix: str) -> str:
     for prefix in _IMPORT_SESSION_PREFIXES:
         if path.startswith(prefix) and path.endswith(suffix):
@@ -252,6 +265,12 @@ def try_post_early(handler: RequestHandler, path: str, length: int) -> bool:
         if "multipart/form-data" in ctype:
             handler.dispatch(lambda: route_upload_cover(handler, path, length, ctype))
             return True
+    if _KOSYNC_LINK_SESSION_RE.match(path) and path.endswith("/chunk"):
+        handler.dispatch(lambda: route_kosync_link_chunk(handler, path, length))
+        return True
+    if _KOSYNC_LINK_SESSION_RE.match(path) and path.endswith("/finish"):
+        handler.dispatch(lambda: route_kosync_link_finish(handler, path, length))
+        return True
     if path.startswith("/api/library/") and path.endswith("/kosync-link"):
         ctype = handler.headers.get("Content-Type") or ""
         if "multipart/form-data" in ctype:
@@ -260,6 +279,57 @@ def try_post_early(handler: RequestHandler, path: str, length: int) -> bool:
             )
             return True
     return False
+
+
+def route_kosync_link_session_create(
+    handler: RequestHandler, path: str, length: int
+) -> None:
+    item_id = path[len("/api/library/") : -len("/kosync-link/session")].strip("/")
+    if not item_id or "/" in item_id:
+        raise ValueError("Invalid library id")
+    row = library.get_item_row(item_id)
+    if not library.is_registered(row):
+        raise ValueError("Only catalogued bones can link KOReader sync")
+    library.item_path(item_id)
+    body = handler.read_json(length)
+    parts = body.get("parts")
+    if not isinstance(parts, list):
+        raise ValueError("parts array required")
+    handler.send_json(
+        201, create_session(parts, kind="kosync_link", item_id=item_id)
+    )
+
+
+def route_kosync_link_chunk(handler: RequestHandler, path: str, length: int) -> None:
+    from ..import_session import CHUNK_SIZE
+
+    item_id, session_id = _kosync_link_parts(path, "/chunk")
+    library.item_path(item_id)
+    if length <= 0:
+        raise ValueError("Empty chunk")
+    if length > CHUNK_SIZE + 8192:
+        raise ValueError("Chunk too large")
+    part_name = str(handler.headers.get("X-Bookpup-Part") or "").strip()
+    if not part_name:
+        raise ValueError("X-Bookpup-Part required")
+    try:
+        offset = int(handler.headers.get("X-Bookpup-Offset") or "")
+    except ValueError:
+        raise ValueError("X-Bookpup-Offset required")
+    data = handler.rfile.read(length)
+    if len(data) != length:
+        raise ValueError("Short chunk body")
+    handler.send_json(200, write_chunk(session_id, part_name, offset, data))
+
+
+def route_kosync_link_finish(handler: RequestHandler, path: str, length: int) -> None:
+    item_id, session_id = _kosync_link_parts(path, "/finish")
+    library.item_path(item_id)
+    if length > 4096:
+        handler.rfile.read(length)
+    else:
+        _ = handler.read_json(length)
+    handler.send_json(200, finish_session(session_id))
 
 
 def route_kosync_link_upload(
@@ -476,6 +546,22 @@ def handle_post(handler: RequestHandler, path: str, body: dict) -> bool:
                 "format": delivery,
                 "filename": filename,
             },
+        )
+        return True
+    if path.endswith("/kosync-link/session") and "/kosync-link/session" in path:
+        item_id = path[len("/api/library/") : -len("/kosync-link/session")].strip("/")
+        if not item_id or "/" in item_id:
+            raise ValueError("Invalid library id")
+        assert_own_catalog_only(shared, "link KOReader sync for")
+        row = library.get_item_row(item_id)
+        if not library.is_registered(row):
+            raise ValueError("Only catalogued bones can link KOReader sync")
+        library.item_path(item_id)
+        parts = body.get("parts")
+        if not isinstance(parts, list):
+            raise ValueError("parts array required")
+        handler.send_json(
+            201, create_session(parts, kind="kosync_link", item_id=item_id)
         )
         return True
     if path.startswith("/api/library/") and path.endswith("/kosync-link"):

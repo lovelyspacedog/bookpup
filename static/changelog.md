@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.18
+
+- **Kennel:** KOReader sync link modal shows **step-by-step status**, surfaces errors, and uploads device files in **chunks with a progress bar** (large MOBI-friendly).
+
 ## 1.8.17
 
 - **Kennel:** Catalogued book **More** menu (Read + compact overflow) with **KOReader sync…** — paste device partial MD5 or upload the e-reader file to link progress.

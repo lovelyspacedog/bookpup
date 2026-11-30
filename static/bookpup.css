@@ -2016,6 +2016,43 @@ td {
   text-align: right;
 }
 
+.bp-kosync-steps {
+  margin: 0.65rem 0 0.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+}
+
+.bp-kosync-step {
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.35rem;
+  border: 1px solid var(--border, #333);
+  color: var(--muted, #999);
+}
+
+.bp-kosync-step.active {
+  color: var(--text, #eee);
+  border-color: var(--accent, #6af);
+  background: color-mix(in srgb, var(--accent, #6af) 12%, transparent);
+}
+
+.bp-kosync-step.done {
+  color: var(--text, #eee);
+  border-color: color-mix(in srgb, var(--ok, #6c6) 55%, var(--border, #333));
+}
+
+.bp-kosync-step.done::before {
+  content: "✓ ";
+  color: var(--ok, #6c6);
+}
+
+.bp-kosync-step.error {
+  color: var(--danger, #f88);
+  border-color: var(--danger, #f88);
+  background: color-mix(in srgb, var(--danger, #f88) 10%, transparent);
+}
+
 .bp-reader-title-wrap {
   display: flex;
   align-items: center;

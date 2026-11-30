@@ -8,25 +8,95 @@
   const md5Input = document.getElementById("lib-kosync-md5");
   const fileInput = document.getElementById("lib-kosync-file");
   const statusEl = document.getElementById("lib-kosync-status");
+  const stepsEl = document.getElementById("lib-kosync-steps");
+  const progressBox = document.getElementById("lib-kosync-progress");
+  const progressFill = document.getElementById("lib-kosync-progress-fill");
+  const progressLabel = document.getElementById("lib-kosync-progress-label");
   const applyBtn = document.getElementById("lib-kosync-apply");
   const titleEl = document.getElementById("lib-kosync-title");
 
   const CSRF = { "X-Bookpup": "1" };
+  const MD5_STEPS = [
+    { id: "validate", label: "Validate fingerprint" },
+    { id: "link", label: "Link device file to catalog" },
+    { id: "kosync", label: "Load KOReader progress" },
+    { id: "apply", label: "Apply reading position" },
+  ];
+  const FILE_STEPS = [
+    { id: "prepare", label: "Prepare upload" },
+    { id: "upload", label: "Upload device file" },
+    { id: "fingerprint", label: "Compute fingerprint" },
+    { id: "link", label: "Link & apply progress" },
+  ];
+
   let activeItem = null;
+  let activeStepId = null;
 
   function authHeaders() {
     const h = window.BookPup?.state?.authHeader;
     return { ...CSRF, ...(h ? { Authorization: h } : {}) };
   }
 
+  function clearProgressUi() {
+    progressBox?.classList.add("hidden");
+    if (progressFill) progressFill.style.width = "0%";
+    if (progressLabel) progressLabel.textContent = "0%";
+  }
+
+  function resetStepsUi() {
+    stepsEl?.classList.add("hidden");
+    if (stepsEl) stepsEl.innerHTML = "";
+    activeStepId = null;
+    clearProgressUi();
+  }
+
+  function showSteps(defs) {
+    if (!stepsEl) return;
+    stepsEl.classList.remove("hidden");
+    stepsEl.innerHTML = defs
+      .map(
+        (s) =>
+          `<div class="bp-kosync-step" data-step="${s.id}" data-label="${s.label}">${s.label}</div>`
+      )
+      .join("");
+  }
+
+  function setStepState(id, state, detail) {
+    const el = stepsEl?.querySelector(`[data-step="${id}"]`);
+    if (!el) return;
+    el.classList.remove("done", "active", "error");
+    if (state) el.classList.add(state);
+    const base = el.getAttribute("data-label") || "";
+    el.textContent = detail ? `${base} — ${detail}` : base;
+    if (state === "active") activeStepId = id;
+    else if (state === "error") activeStepId = id;
+    else if (id === activeStepId && state === "done") activeStepId = null;
+  }
+
+  function setUploadProgress(ratio, label) {
+    if (!progressBox || !progressFill || !progressLabel) return;
+    progressBox.classList.remove("hidden");
+    const pct = Math.max(0, Math.min(100, Math.round(ratio * 100)));
+    progressFill.style.width = pct + "%";
+    progressLabel.textContent = label || pct + "%";
+  }
+
+  function failStep(message) {
+    if (activeStepId) setStepState(activeStepId, "error", "failed");
+    if (statusEl) statusEl.textContent = message || "Something went wrong";
+  }
+
   function closeModal() {
     modal?.classList.add("hidden");
     activeItem = null;
+    resetStepsUi();
+    if (statusEl) statusEl.textContent = "";
   }
 
   async function openKosyncLinkModal(item) {
     if (!modal || !item?.id) return;
     activeItem = item;
+    resetStepsUi();
     if (titleEl) {
       titleEl.textContent = "KOReader sync — " + (item.title || item.filename || "Book");
     }
@@ -59,33 +129,123 @@
     return data;
   }
 
-  async function uploadLink(file) {
-    const fd = new FormData();
-    fd.append("file", file);
-    const res = await fetch(
-      "/api/library/" + encodeURIComponent(activeItem.id) + "/kosync-link",
-      { method: "POST", headers: authHeaders(), body: fd }
-    );
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || res.statusText || "Upload failed");
+  async function linkByMd5(typed) {
+    showSteps(MD5_STEPS);
+    setStepState("validate", "active");
+    if (!/^[0-9a-f]{32}$/.test(typed)) {
+      setStepState("validate", "error");
+      throw new Error("Enter a 32-character hex MD5 or choose a file to upload.");
+    }
+    setStepState("validate", "done");
+    setStepState("link", "active");
+    const data = await postLink(typed);
+    setStepState("link", "done", data.kosync_document_id?.slice(0, 8) + "…");
+    setStepState("kosync", "active");
+    const hasKosync = data.kosync && Object.keys(data.kosync).length;
+    if (hasKosync) {
+      const pct = data.kosync.percentage;
+      const detail =
+        typeof pct === "number" ? Math.round(pct * 1000) / 10 + "% on server" : "found";
+      setStepState("kosync", "done", detail);
+    } else {
+      setStepState("kosync", "done", "none yet — sync on device first");
+    }
+    setStepState("apply", "active");
+    if (data.progress_applied) {
+      const pct = data.kosync?.percentage;
+      const detail = typeof pct === "number" ? Math.round(pct * 1000) / 10 + "%" : "applied";
+      setStepState("apply", "done", detail);
+    } else {
+      setStepState("apply", "done", "nothing to apply");
+    }
+    return data;
+  }
+
+  async function uploadLinkChunked(file) {
+    const BP = window.BookPup;
+    const base = "/api/library/" + encodeURIComponent(activeItem.id) + "/kosync-link/session";
+    showSteps(FILE_STEPS);
+    setStepState("prepare", "active");
+    const session = await BP.api(base, {
+      method: "POST",
+      body: JSON.stringify({ parts: [{ name: file.name, size: file.size }] }),
+    });
+    setStepState("prepare", "done");
+    const chunkSize = session.chunk_size || 4 * 1024 * 1024;
+    const total = session.total_bytes || file.size;
+    const prefix = base + "/";
+    let uploaded = 0;
+    setStepState("upload", "active");
+    let offset = 0;
+    while (offset < file.size) {
+      const end = Math.min(offset + chunkSize, file.size);
+      const slice = file.slice(offset, end);
+      const res = await fetch(prefix + encodeURIComponent(session.session_id) + "/chunk", {
+        method: "POST",
+        headers: {
+          ...authHeaders(),
+          "X-Bookpup-Part": file.name,
+          "X-Bookpup-Offset": String(offset),
+          "Content-Type": "application/octet-stream",
+        },
+        body: slice,
+      });
+      const text = await res.text();
+      let chunk = {};
+      try {
+        chunk = text ? JSON.parse(text) : {};
+      } catch {
+        chunk = {};
+      }
+      if (!res.ok) {
+        throw new Error((chunk && chunk.error) || res.statusText || "Chunk upload failed");
+      }
+      uploaded += slice.size;
+      offset += slice.size;
+      setUploadProgress(
+        uploaded / total,
+        "Uploading " + BP.bytes(uploaded) + " / " + BP.bytes(total)
+      );
+    }
+    setStepState("upload", "done");
+    setUploadProgress(1, "Processing…");
+    setStepState("fingerprint", "active", "on server");
+    const data = await BP.api(prefix + encodeURIComponent(session.session_id) + "/finish", {
+      method: "POST",
+      body: "{}",
+    });
+    setStepState("fingerprint", "done", (data.computed_partial_md5 || "").slice(0, 8) + "…");
+    setStepState("link", "active");
+    if (data.progress_applied) {
+      const pct = data.kosync?.percentage;
+      const detail = typeof pct === "number" ? Math.round(pct * 1000) / 10 + "% applied" : "linked";
+      setStepState("link", "done", detail);
+    } else if (data.kosync && Object.keys(data.kosync).length) {
+      setStepState("link", "done", "linked — progress not applied");
+    } else {
+      setStepState("link", "done", "linked — run Progress sync on device");
+    }
+    clearProgressUi();
     return data;
   }
 
   async function submitLink() {
     if (!activeItem || !statusEl) return;
-    statusEl.textContent = "Linking…";
+    statusEl.textContent = "";
+    resetStepsUi();
     if (applyBtn) applyBtn.disabled = true;
+    if (closeBtn) closeBtn.disabled = true;
     try {
       const typed = md5Input?.value?.trim().toLowerCase() || "";
       const file = fileInput?.files?.[0];
       let data;
       if (file) {
-        data = await uploadLink(file);
+        data = await uploadLinkChunked(file);
         if (md5Input && data.computed_partial_md5) {
           md5Input.value = data.computed_partial_md5;
         }
-      } else if (/^[0-9a-f]{32}$/.test(typed)) {
-        data = await postLink(typed);
+      } else if (typed) {
+        data = await linkByMd5(typed);
       } else {
         throw new Error("Enter a 32-character hex MD5 or choose a file to upload.");
       }
@@ -97,12 +257,16 @@
             ? ""
             : " — run Progress sync on the device";
       window.BookPup?.showAppToast?.("KOReader", "Device file linked" + label, "ok");
-      closeModal();
-      window.BookPup?.renderLibrary?.();
+      if (linkedMd5) linkedMd5.textContent = data.kosync_document_id || data.computed_partial_md5 || "(none)";
+      setTimeout(() => {
+        closeModal();
+        window.BookPup?.renderLibrary?.();
+      }, 600);
     } catch (err) {
-      statusEl.textContent = err?.message || String(err);
+      failStep(err?.message || String(err));
     } finally {
       if (applyBtn) applyBtn.disabled = false;
+      if (closeBtn) closeBtn.disabled = false;
     }
   }
 

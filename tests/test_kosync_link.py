@@ -7,7 +7,7 @@ from pathlib import Path
 
 import lib.accounts as accounts
 import lib.core as core
-from lib import file_digest, kosync, kosync_link, library, reading, user_paths
+from lib import file_digest, import_session, kosync, kosync_link, library, reading, user_paths
 
 
 class KosyncLinkTests(unittest.TestCase):
@@ -75,6 +75,20 @@ class KosyncLinkTests(unittest.TestCase):
         self.assertAlmostEqual(float(row.get("koreader_percentage") or 0), 0.05)
         state = reading.get_state("it1")
         self.assertTrue(state.get("device_synced"))
+
+    def test_chunked_session_link(self) -> None:
+        device = user_paths.library_dir() / "device.mobi"
+        sess = import_session.create_session(
+            [{"name": "device.mobi", "size": device.stat().st_size}],
+            kind="kosync_link",
+            item_id="it1",
+        )
+        sid = sess["session_id"]
+        data = device.read_bytes()
+        import_session.write_chunk(sid, "device.mobi", 0, data)
+        out = import_session.finish_session(sid)
+        self.assertEqual(out["computed_partial_md5"], self.device_partial)
+        self.assertTrue(out["progress_applied"])
 
 
 if __name__ == "__main__":

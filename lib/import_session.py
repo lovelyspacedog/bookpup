@@ -19,6 +19,8 @@ from .json_atomic import atomic_write_json
 CHUNK_SIZE = 4 * 1024 * 1024
 SESSION_TTL_SECONDS = 24 * 3600
 KOREADER_PART_RE = re.compile(r"^.+\.(lua|zip)$", re.IGNORECASE)
+KOSYNC_LINK_EXTS = frozenset({".mobi", ".azw3", ".azw", ".prc", ".epub", ".pdf"})
+MAX_KOSYNC_LINK_BYTES = 32 * 1024 * 1024
 
 
 def import_sessions_dir() -> Path:
@@ -107,11 +109,20 @@ def _validate_part_name(name: str, kind: str) -> None:
         ext = Path(base).suffix.lower()
         if ext not in library.UPLOAD_EXTS:
             raise ValueError(f"Unsupported upload type ({ext or 'none'})")
+    elif kind == "kosync_link":
+        base = Path(name).name
+        if base != name or not base:
+            raise ValueError(f"Invalid upload name: {name}")
+        ext = Path(base).suffix.lower()
+        if ext not in KOSYNC_LINK_EXTS:
+            raise ValueError(f"Unsupported fingerprint file ({ext or 'none'})")
     else:
         raise ValueError(f"Unknown import kind: {kind}")
 
 
-def create_session(parts: list[dict], *, kind: str = "calibre") -> dict:
+def create_session(
+    parts: list[dict], *, kind: str = "calibre", item_id: str | None = None
+) -> dict:
     cleanup_stale_sessions()
     if not parts:
         raise ValueError("No parts listed")
@@ -123,13 +134,15 @@ def create_session(parts: list[dict], *, kind: str = "calibre") -> dict:
         size = int(row.get("size") or 0)
         if size <= 0:
             raise ValueError(f"Invalid size for {name}")
+        if kind == "kosync_link" and size > MAX_KOSYNC_LINK_BYTES:
+            raise ValueError("File too large for fingerprint upload (32 MB max)")
         catalog[name] = {"size": size, "received": 0}
 
     owner = user_paths.current_user()
     total = sum(int(row.get("size") or 0) for row in parts)
-    with quota.storage_transaction(owner):
-        quota.assert_can_store(total, username=owner)
-        session_id = secrets.token_urlsafe(16)
+    session_id = secrets.token_urlsafe(16)
+
+    def _create() -> None:
         base = _session_dir(session_id)
         base.mkdir(parents=True, exist_ok=True)
         manifest = {
@@ -138,7 +151,16 @@ def create_session(parts: list[dict], *, kind: str = "calibre") -> dict:
             "owner": owner,
             "parts": catalog,
         }
+        if item_id:
+            manifest["item_id"] = str(item_id)
         _manifest_path(session_id).write_text(json.dumps(manifest, indent=2) + "\n")
+
+    if kind == "kosync_link":
+        _create()
+    else:
+        with quota.storage_transaction(owner):
+            quota.assert_can_store(total, username=owner)
+            _create()
     return {
         "session_id": session_id,
         "chunk_size": CHUNK_SIZE,
@@ -180,6 +202,8 @@ def session_progress(session_id: str) -> dict:
 
 
 def _assert_owner_quota_room(manifest: dict) -> None:
+    if str(manifest.get("kind") or "") == "kosync_link":
+        return
     owner = str(manifest.get("owner") or "").strip()
     usage = quota.library_usage_for(owner)
     if usage["used_bytes"] > usage["quota_bytes"]:
@@ -242,6 +266,15 @@ def finish_session(session_id: str) -> dict:
             return {"item": item, "library": library.status()}
         if kind == "koreader":
             return koreader_sidecar.import_upload(paths)
+        if kind == "kosync_link":
+            from . import kosync_link
+
+            item_id = str(manifest.get("item_id") or "").strip()
+            if not item_id:
+                raise ValueError("Link session missing item_id")
+            if len(paths) != 1:
+                raise ValueError("Upload one file for KOReader fingerprint")
+            return kosync_link.link_device_upload(item_id, paths[0])
         calibre_paths = [p for p in paths if PART_NAME_RE.match(p.name)]
         if not calibre_paths:
             raise ValueError("No part-*.calibre-data files in session")
