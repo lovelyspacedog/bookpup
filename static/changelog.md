@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.24
+
+- **Fix — Kennel/KOReader:** Kennel **Read** no longer overwrites the **linked device fingerprint** on kosync (~77% web clobbering ~7% Kindle). Web progress is stored under the Kennel file hash instead.
+
 ## 1.8.23
 
 - **Kennel:** KOReader sync picker no longer shows bare **Unknown title** — uses % and device until KOReader **Send document metadata** supplies real titles; links remember names for next time.

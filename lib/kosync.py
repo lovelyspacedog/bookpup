@@ -300,7 +300,13 @@ def sync_reading_to_document(
         partial = str(partial)
     alias = str(row.get("kosync_document_id") or "").lower()
     catalog_partial = str(partial).lower()
-    document = alias if alias and alias != catalog_partial else catalog_partial
+    # Device fingerprint (alias) is KOReader's key — Kennel web progress uses catalog partial only.
+    if device.lower().startswith("bookpup") and alias and alias != catalog_partial:
+        document = catalog_partial
+    elif alias and alias != catalog_partial:
+        document = alias
+    else:
+        document = catalog_partial
     if percentage is None and progress is None:
         return
     if percentage is None:

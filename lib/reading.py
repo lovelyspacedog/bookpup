@@ -362,6 +362,19 @@ def _resume_with_linked_alias(
         use_prog = str(lib_row.get("koreader_progress") or "")
     if use_pct is not None:
         return {"type": "koreader", "percentage": use_pct, "progress": use_prog or ""}
+    # Stale Kennel-web % must not beat a linked device fingerprint (even if kosync was clobbered earlier).
+    if isinstance(location, dict) and location.get("type") == "koreader":
+        lib_dev = str(lib_row.get("koreader_device") or "").lower()
+        if lib_dev.startswith("bookpup"):
+            ko_dev = str((kosync_row or {}).get("device") or "").lower()
+            if ko_dev.startswith("bookpup"):
+                return {"type": "koreader", "percentage": 0.0, "progress": ""}
+            if ko_pct is not None and ko_pct > 0.001 and not ko_dev.startswith("bookpup"):
+                return {
+                    "type": "koreader",
+                    "percentage": ko_pct,
+                    "progress": str((kosync_row or {}).get("progress") or ""),
+                }
     if isinstance(location, dict) and location.get("type") == "epub":
         try:
             bad = float(location.get("percentage") or 0) <= 0.001

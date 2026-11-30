@@ -136,6 +136,58 @@ class ReadingKosyncTests(unittest.TestCase):
         self.assertIsNotNone(conflict)
         self.assertAlmostEqual(conflict["device_percentage"], 0.35)
 
+    def test_web_sync_uses_catalog_partial_when_alias_linked(self) -> None:
+        from lib import file_digest
+
+        lib_dir = user_paths.library_dir()
+        device = lib_dir / "device.mobi"
+        device.write_bytes(b"d" * 8000)
+        kennel = lib_dir / "kennel.mobi"
+        kennel.write_bytes(b"k" * 8000)
+        device_partial = file_digest.partial_md5(device)
+        kennel_partial = file_digest.partial_md5(kennel)
+        idx = {
+            "items": [
+                {
+                    "id": "it2",
+                    "filename": "kennel.mobi",
+                    "format": "mobi",
+                    "title": "Alias book",
+                    "source": "registered",
+                    "partial_md5": kennel_partial,
+                    "kosync_document_id": device_partial,
+                }
+            ]
+        }
+        user_paths.library_index().write_text(json.dumps(idx))
+        import time
+
+        recent = int(time.time() * 1000)
+        with kosync._lock:
+            kosync._save(
+                {
+                    "documents": {
+                        device_partial: {
+                            "document": device_partial,
+                            "progress": "/p/1",
+                            "percentage": 0.07,
+                            "device": "Kindle",
+                            "device_id": "k1",
+                            "timestamp": recent,
+                        }
+                    }
+                }
+            )
+        reading.sync_location_to_kosync(
+            "it2",
+            {"type": "koreader", "percentage": 0.77, "progress": "0.77"},
+        )
+        docs = json.loads(kosync.KOSYNC_STATE.read_text())["documents"]
+        self.assertAlmostEqual(docs[device_partial]["percentage"], 0.07)
+        self.assertEqual(docs[device_partial]["device"], "Kindle")
+        self.assertIn(kennel_partial, docs)
+        self.assertAlmostEqual(float(docs[kennel_partial]["percentage"]), 0.77)
+
     def test_web_sync_does_not_zero_device_kosync(self) -> None:
         partial = "a" * 32
         with kosync._lock:
