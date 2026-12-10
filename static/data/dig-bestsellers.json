@@ -1,72 +1,72 @@
 {
-  "updated": "2026-11-29",
-  "attribution": "NYT Combined Print & E-Book Fiction (week of 30 Nov 2025) plus durable IRC sniff targets — curated for household Dig; edit static/data/dig-bestsellers.json before deploy.",
+  "updated": "2026-12-09",
+  "attribution": "NYT Combined Print & E-Book Fiction (week of 13 Dec 2026) plus durable IRC sniff targets — curated for household Dig; edit static/data/dig-bestsellers.json before deploy.",
   "items": [
     {
-      "title": "Exit Strategy",
-      "authors": "Lee Child and Andrew Child",
-      "sniff_query": "Lee Child Exit Strategy",
-      "description": "Jack Reacher finds a handwritten plea for help in his pocket after a stranger brushes past him in Baltimore. The note leads to Nathan Gilmour, a port worker pulled into blackmail and a smuggling racket tied to a ruthless security boss."
+      "title": "Theo of Golden",
+      "authors": "Allen Levi",
+      "sniff_query": "Allen Levi Theo Golden",
+      "description": "One spring morning, a stranger named Theo arrives in the small Southern city of Golden. He doesn’t explain much about where he came from or why he’s there—but when he visits the local coffeehouse, where pencil portraits of the people of Golden hang on the walls, he begins purchasing them, one at a time, and giving each portrait to the person depicted. In exchange, he asks only for the person’s story. And so portrait by portrait, person by person, secrets are revealed, regrets are shared, and ordinary lives are profoundly altered."
     },
     {
-      "title": "The Strength of the Few",
-      "authors": "James Islington",
-      "sniff_query": "James Islington Strength Few",
-      "description": "Omne trium perfectum The Hierarchy still call me Vis Telimus. Still hail me as Catenicus. They still, as one, believe they know who I am. But with all that has happened-with what I fear is coming-I am not sure it matters anymore. I am no longer one. I won the ludicium and lost everything- and now, impossibly, the ancient device beyond the Labyrinth has replicated me across three separate worlds. A different version of myself in each of Obiteum, Luceum, and Res. Three different bodies, three different lives. I have to hide; fight; play politics. I have to train; trust; lie. I have to kill; heal; prove myself again, and again, and again. I am loved, and hated, and entirely alone. Above all, though, I need to find answers before it's too late. To understand the nature of what has happened to me and why. I need to find a way to stop the coming Cataclysm, because if all I have learned is true, I may be the only one who can."
+      "title": "Dungeon Crawler Carl",
+      "authors": "Matt Dinniman",
+      "sniff_query": "Matt Dinniman Dungeon Crawler Carl",
+      "description": "**The apocalypse will be televised!** A man. His ex-girlfriend's cat. A sadistic game show unlike anything in the universe: a dungeon crawl where survival depends on killing your prey in the most entertaining way possible. In a flash, every human-erected construction on Earth—from Buckingham Palace to the tiniest of sheds—collapses in a heap, sinking into the ground. The buildings and all the people inside have all been atomized and transformed into the dungeon: an 18-level labyrinth filled with traps, monsters, and loot. A dungeon so enormous, it circles the entire globe. Only a few dare venture inside. But once you're in, you can't get out. And what's worse, each level has a time limit. You have but days to find a staircase to the next level down, or it's game over. In this game, it's not about your strength or your dexterity. It's about your followers, your views. Your clout. It's about building an audience and killing those goblins with style. **You can't just survive here. You gotta survive big.** You gotta fight with vigor, with excitement. You gotta make them stand up and cheer. And if you do have that \"it\" factor, you may just find yourself with a following. That's the only way to truly survive in this game—with the help of the loot boxes dropped upon you by the generous benefactors watching from across the galaxy. They call it *Dungeon Crawler World*. But for Carl, it's anything but a game."
     },
     {
-      "title": "Nash Falls",
-      "authors": "David Baldacci",
-      "sniff_query": "David Baldacci Nash Falls",
-      "description": "When Walter Nash is recruited by the FBI to help bring down a global crime network his life is turned completely upside down in this thriller from #1 New York Times bestselling author David Baldacci. Nash is an intelligent man, tough but fair-minded. He has a wife and a daughter and a very high-level position at Sybaritic Investments, where his innate skills and dogged tenacity have carried him to the top of the pyramid in his business career. Despite never going on grand adventures, and always working too many hours, he has a happy and upscale life with his family. However, following his estranged Vietnam-veteran father’s funeral, Nash is unexpectedly approached by the FBI in the middle of the night. They have an important request: become their inside man to expose an enterprise that is laundering large sums of money through Sybaritic. At the top of this illegal operation is Victoria Steers, an international criminal mastermind that the FBI has been trying to bring down for years. Nash has little choice but to accept the FBI’s demands and try to bring Steers and her partners to justice. But when Steers discovers that Nash is working with the FBI, she turns the tables on him in a way he never could have contemplated. And that forces Nash to take the ultimate step both to survive and to take his revenge: He must become the exact opposite of who he has always been. And even that may not be enough."
+      "title": "A Court of Splintered Harmony",
+      "authors": "Sarah J. Maas",
+      "sniff_query": "Sarah Maas Splintered Harmony",
+      "description": "The wait is over: Sarah J. Maas returns to the irresistible world of *A Court of Thorns and Roses* for the highly anticipated sixth book in the iconic series that took the world by storm. Return to Prythian for another dazzling adventure."
     },
     {
-      "title": "The Widow",
+      "title": "The Calamity Club",
+      "authors": "Kathryn Stockett",
+      "sniff_query": "Kathryn Stockett Calamity Club",
+      "description": "Oxford, Mississippi, 1933. Abandoned by her mother one Christmas Eve, eleven-year-old Meg Lefleur has learned the hard way to rely on no one. Now one of the unadoptable \"big girls\" at the Lafayette County Orphan Asylum, she fights each day to keep her spirit unbowed. Birdie Calhoun, unmarried and outspoken, has come to Oxford to ask her socialite sister to help the struggling family she’s left behind. But as the Depression tightens its grip, Birdie discovers her sister’s seemingly charmed life is a tapestry of lies. Then, Birdie encounters Charlie, a woman running low on luck with little left to lose. When their fates—and Meg’s—converge, Charlie comes up with an audacious plan for them to take control of their lives. But in a place and time where hypocrisy is rife and women’s freedom is fragile, even the smallest act of defiance can have dangerous consequences."
+    },
+    {
+      "title": "The French Illusion",
       "authors": "John Grisham",
-      "sniff_query": "John Grisham Widow",
-      "description": "Rural Virginia lawyer Simon Latch lands the richest client of his career when wealthy widow Eleanor Barnett needs a new will. When she dies under suspicious circumstances, Simon is accused of murder and must find the real killer."
+      "sniff_query": "John Grisham French Illusion",
+      "description": "After Paul and Chelsea Tanner’s fairytale wedding, their future is full of promise. But their honeymoon to Paris takes a dark, shocking turn when they are kidnapped while on a day trip to the French countryside. Who would target them, and why? It turns out this is not the first crime of its kind. The search for clues soon stretches across borders, with the FBI, CIA, and French Intelligence trying to work together to put the pieces of the puzzle together. Struggling to find answers, a young lawyer is recruited to be the bait in an elaborate CIA operation."
+    },
+    {
+      "title": "Whale Harbor",
+      "authors": "Mary Beth Keane",
+      "sniff_query": "Mary Beth Keane Whale Harbor",
+      "description": "After their mother dies, eleven Joyce brothers are scattered between Ireland, England, Montana, and New York. Macdara leaves for a Montana ranch promising to bring his younger brother Rian when he is old enough—but Rian vanishes, and guilt follows the family for decades."
+    },
+    {
+      "title": "The Murder Trial",
+      "authors": "James Patterson and Nancy Allen",
+      "sniff_query": "James Patterson Murder Trial",
+      "description": "Eighteen-year-old Janelle Thompson stands trial for murdering her adoptive parents, a rising politician and his campaign strategist. The evidence points at her, but from jail she insists she is innocent and must convince someone before the verdict."
+    },
+    {
+      "title": "Mad Mabel",
+      "authors": "Sally Hepworth",
+      "sniff_query": "Sally Hepworth Mad Mabel",
+      "description": "Meet Mad Mabel. Elsie Mabel Fitzpatrick is eighty-one years old. She's lived on her idyllic street, Kenny Lane, for sixty years--longer than anyone else. Aside from being a curmudgeon who minds everyone else's business, few would suspect that Elsie has a past that she has worked exceedingly hard at concealing. Because when it comes to murder, no one ever suspects little girls or old ladies. And Elsie Mabel Fitzpatrick, once a little girl and now an old lady, has a strange history of people in her life coming to a foul end. When a new little girl (talkative, curious, nosy) moves into the neighborhood and stops at nothing to befriend Elsie, her carefully-constructed life threatens to come crashing down as the secrets in Elsie's past start coming to light. Who was \"Mad Mabel\" fifty years ago? Who is Elsie Fitzpatrick today? And if the past has a habit of repeating itself, who has the most to lose?"
+    },
+    {
+      "title": "Pen Pal: Afterlife",
+      "authors": "J.T. Geissinger",
+      "sniff_query": "JT Geissinger Pen Pal Afterlife",
+      "description": "Sequel to Pen Pal: Aiden and Kayla reunite in the afterlife, but their paradise turns out to be limbo—and the dead keep arriving with secrets that threaten a bond that was supposed to outlast death."
     },
     {
       "title": "Alchemised",
       "authors": "SenLinYu",
       "sniff_query": "SenLinYu Alchemised",
-      "description": "« In English: What is it you think you're protecting in that brain of yours? The war is over. Holdfast is dead. The Eternal Flame extinguished. There's no one left for you to save. Once a promising alchemist, Helena Marino is now a prisoner - of war and of her own mind. Her Resistance friends and allies have been brutally murdered, her abilities suppressed, and the world she knew destroyed. In the aftermath of a long war, Paladia's new ruling class of corrupt guild families, and depraved necromancers, whose vile undead creatures helped bring about their victory, holds Helena captive. According to Resistance records, she was a healer of little importance within their ranks. But Helena has inexplicable memory loss of the months leading up to her capture, making her enemies wonder: Is she truly as insignificant as she appears, or are her lost memories hiding some vital piece of the Resistance's final gambit? To uncover the memories buried deep within her mind, Helena is sent to the High Reeve, one of the most powerful and ruthless necromancers in this new world. Trapped on his crumbling estate, Helena's fight-to protect her lost history and to preserve the last remaining shreds of her former self-is just beginning. For her prison and captor have secrets of their own... secrets Helena must unearth, whatever the cost. En Français: La guerre est finie. Que croyez-vous protéger dans votre cerveau? Holdfast est mort. La Flamme éternelle s'est éteinte. Il ne vous reste plus personne à sauver... » Helena Marino était une alchimiste prometteuse. Aujourd'hui, elle n'est plus qu'une prisonnière, captive de la guerre qui a ravagé Paladia et de sa propre mémoire défaillante. Ses amis et alliés de la résistance ont été massacrés, ses pouvoirs neutralisés, et le monde qu'elle connaissait n'est plus qu'un champ de ruines. Dans l'après-guerre, Paladia est tombée sous le contrôle de guildes corrompues et de nécromanciens dépravés, dont les créatures mortes-vivantes ont assuré le tri..."
-    },
-    {
-      "title": "The Secret of Secrets",
-      "authors": "Dan Brown",
-      "sniff_query": "Dan Brown Secret Secrets",
-      "description": "Robert Langdon, esteemed professor of symbology, travels to Prague to attend a groundbreaking lecture by Katherine Solomon—a prominent noetic scientist with whom he has recently begun a relationship. Katherine is on the verge of publishing an explosive book that contains startling discoveries about the nature of human consciousness and threatens to disrupt centuries of established belief. But a brutal murder catapults the trip into chaos, and Katherine suddenly disappears along with her manuscript. Langdon finds himself targeted by a powerful organization and hunted by a chilling assailant sprung from Prague’s most ancient mythology. As the plot expands into London and New York, Langdon desperately searches for Katherine... and for answers. In a thrilling race through the dual worlds of futuristic science and mystical lore, he uncovers a shocking truth about a secret project that will forever change the way we think about the human mind."
+      "description": "After the war, an imprisoned alchemist is sent to a necromancer to recover her lost memories."
     },
     {
       "title": "Brigands & Breadknives",
       "authors": "Travis Baldree",
       "sniff_query": "Travis Baldree Brigands Breadknives",
-      "description": "Return to the cozy fantasy world of the #1 New York Times bestselling Legends & Lattes series with a new adventure featuring fan-favorite, foul-mouthed bookseller Fern. Fern has weathered the stillness and storms of a bookseller's life for decades, but now, in the face of crippling ennui, transplants herself to the city of Thune to hang out her shingle beside a long-absent friend's coffee shop. What could be a better pairing? Surely a charming renovation montage will cure what ails her! If only things were so simple... It turns out that fixing your life isn't a one-time prospect, nor as easy as a change of scenery and a lick of paint. A drunken and desperate night sees the rattkin waking far from home in the company of a legendary warrior surviving on inertia, an imprisoned chaos-goblin with a fondness for silverware, and an absolutely thumping hangover. As together they fend off a rogue's gallery of ne'er-do-wells trying to claim the bounty the goblin represents, Fern may finally reconnect with the person she actually is when there isn't a job to get in the way."
-    },
-    {
-      "title": "Gone Before Goodbye",
-      "authors": "Reese Witherspoon and Harlan Coben",
-      "sniff_query": "Harlan Coben Gone Before Goodbye",
-      "description": "Maggie McCabe is teetering on the brink. A highly skilled and renowned Army combat surgeon, she has always lived life at the edge, where she could make the most impact. And it was all going to plan…until it wasn’t. Upside down after a devastating series of tragedies leads to her medical license being revoked, Maggie has lost her purpose, but not her nerve or her passion. At her lowest point, she is thrown a lifeline by a former colleague, an elite plastic surgeon whose anonymous clientele demand the best care money can buy, as well as absolute discretion. Halfway across the globe, sequestered in the lap of luxury and cutting-edge technology, one of the world’s most mysterious men requires unconventional medical assistance. Desperate, and one of the few surgeons in the world skilled enough to take this job, Maggie enters his realm of unspeakable opulence and fulfills her end of the agreement. But when the patient suddenly disappears while still under her care, Maggie must become a fugitive herself—or she will be the next one who is… Gone Before Goodbye"
-    },
-    {
-      "title": "The King's Ransom",
-      "authors": "Janet Evanovich",
-      "sniff_query": "Janet Evanovich Kings Ransom",
-      "description": "Recovery agent Gabriela Rose reteams with her ex-husband Rafer when priceless insured artifacts—including the Rosetta Stone—vanish and his cousin faces prison as the fall guy for an ingenious global heist."
-    },
-    {
-      "title": "Brimstone",
-      "authors": "Callie Hart",
-      "sniff_query": "Callie Hart Brimstone",
-      "description": "**Duty. Blood. Honour. Power.** Saeris Fane doesn't want power. The very last thing she needs is her name whispered on an entire court's lips, but now that she's been crowned queen of the Blood Court, she's discovering that a queen's life is not her own. A heavy weight rests upon her shoulders. Her ward - and her brother - need her back in her homeland... but the changes that have strengthened Saeris have also made her weak. Born under blazing suns, Saeris will surely die if she makes her way home through the Quicksilver. Which means that, once again, she must send someone else in her stead... **'Keep your mouth shut. Stick to the shadows. And for the love of all seven Gods, do NOT crack any jokes.'** Kingfisher of the Ajun Gate has defeated armies and survived all manner of horrors, but traveling back to Zilvaren with Carrion Swift might just be the death of him. The male just will not shut up. Hidden dangers await them down the narrow alleyways of the Silver City. Unfolding secrets pose impossible threats. Fisher must wrangle the smuggler and accomplish his goals quickly if he wants to see his mate again. **A darkness falls across Yvelia. The realm and their friends are in danger. Together, Saeris and Fisher will pass through fire and brimstone to save them.**"
-    },
-    {
-      "title": "The Intruder",
-      "authors": "Freida McFadden",
-      "sniff_query": "Freida McFadden Intruder",
-      "description": "Who knows what the storm will blow in… Casey's cabin in the wilderness is not built for a hurricane. Her roof shakes, the lights flicker, and the tree outside her front door sways ominously in the wind. But she's a lot more worried about the girl she discovers lurking outside her kitchen window. She’s young. She’s alone. And she’s covered in blood. The girl won't explain where she came from or loosen her grip on the knife in her right hand. And when Casey makes a disturbing discovery in the middle of the night, things take a turn for the worse. The girl has a dark secret. One she’ll kill to keep. And if Casey gets too close to the truth, she may not live to see the morning."
+      "description": "Return to the cozy fantasy world of the #1 New York Times bestselling Legends & Lattes series with a new adventure featuring fan-favorite, foul-mouthed bookseller Fern."
     },
     {
       "title": "The Proving Ground",
@@ -78,19 +78,19 @@
       "title": "Project Hail Mary",
       "authors": "Andy Weir",
       "sniff_query": "Andy Weir Project Hail Mary",
-      "description": "Ryland Grace is the sole survivor on a desperate, last-chance mission–and if he fails, humanity and the earth itself will perish. Except that right now, he doesn’t know that. He can’t even remember his own name, let alone the nature of his assignment or how to complete it. All he knows is that he’s been asleep for a very, very long time. And he’s just been awakened to find himself millions of miles from home, with nothing but two corpses for company. His crewmates dead, his memories fuzzily returning, he realizes that an impossible task now confronts him. Alone on this tiny ship that’s been cobbled together by every government and space agency on the planet and hurled into the depths of space, it’s up to him to conquer an extinction-level threat to our species. And thanks to an unexpected ally, he just might have a chance. Part scientific mystery, part dazzling interstellar journey, *Project Hail Mary* is a tale of discovery, speculation, and survival to rival *The Martian*–while taking us to places it never dreamed of going."
+      "description": "Ryland Grace is the sole survivor on a desperate, last-chance mission–and if he fails, humanity and the earth itself will perish."
     },
     {
       "title": "The Thursday Murder Club",
       "authors": "Richard Osman",
       "sniff_query": "Richard Osman Thursday Murder",
-      "description": "In a peaceful retirement village, four unlikely friends meet up once a week to investigate unsolved murders. But when a brutal killing takes place on their very doorstep, the Thursday Murder Club find themselves in the middle of their first live case. Elizabeth, Joyce, Ibrahim and Ron might be pushing eighty but they still have a few tricks up their sleeves. Can our unorthodox but brilliant gang catch the killer before it's too late?"
+      "description": "In a peaceful retirement village, four unlikely friends meet up once a week to investigate unsolved murders."
     },
     {
       "title": "Fourth Wing",
       "authors": "Rebecca Yarros",
       "sniff_query": "Rebecca Yarros Fourth Wing",
-      "description": "Twenty-year-old Violet Sorrengail was supposed to enter the Scribe Quadrant, living a quiet life among books and history. Now, the commanding general—also known as her tough-as-talons mother—has ordered Violet to join the hundreds of candidates striving to become the elite of Navarre: dragon riders. But when you’re smaller than everyone else and your body is brittle, death is only a heartbeat away...because dragons don’t bond to “fragile” humans. They incinerate them. With fewer dragons willing to bond than cadets, most would kill Violet to better their own chances of success. The rest would kill her just for being her mother’s daughter—like Xaden Riorson, the most powerful and ruthless wingleader in the Riders Quadrant. She’ll need every edge her wits can give her just to see the next sunrise. Yet, with every day that passes, the war outside grows more deadly, the kingdom's protective wards are failing, and the death toll continues to rise. Even worse, Violet begins to suspect leadership is hiding a terrible secret. Friends, enemies, lovers. Everyone at Basgiath War College has an agenda—because once you enter, there are only two ways out: graduate or die."
+      "description": "Twenty-year-old Violet Sorrengail was supposed to enter the Scribe Quadrant, living a quiet life among books and history. Now she must join candidates striving to become dragon riders at Basgiath War College."
     }
   ]
 }

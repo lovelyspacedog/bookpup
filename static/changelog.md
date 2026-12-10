@@ -1,5 +1,9 @@
 # BookPup changelog
 
+## 1.8.44
+
+- **Dig:** Refresh **Popular on the trail** bundled list (`updated` 2026-12-09, NYT Combined Print & E-Book Fiction week of 13 Dec 2026).
+
 ## 1.8.43
 
 - **Kennel — Tag:** optional **Suggest tags (AI)** on Fresh catches (same API key / Ollama / server sample as Study).
