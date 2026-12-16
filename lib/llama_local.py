@@ -66,13 +66,19 @@ def ai_ready() -> dict:
     st = ai_settings()
     model = _expand(st["model_path"]) if st["model_path"] else None
     binary = _expand(st["llama_bin"]) if st["llama_bin"] else None
+    files_ok = bool(model and model.is_file()) and bool(binary and binary.is_file())
+    port = st["port"]
+    server_up = False
+    if st["enabled"] and files_ok:
+        server_up = _health(port, timeout=0.5) and _model_accepts_inference(port, timeout=0.8)
     return {
         "enabled": st["enabled"],
         "model_loaded": bool(model and model.is_file()),
         "binary_present": bool(binary and binary.is_file()),
-        "ready": st["enabled"] and bool(model and model.is_file()) and bool(binary and binary.is_file()),
+        "server_up": server_up,
+        "ready": bool(st["enabled"] and files_ok and server_up),
         "queue_busy": _infer_lock.locked(),
-        "port": st["port"],
+        "port": port,
     }
 
 

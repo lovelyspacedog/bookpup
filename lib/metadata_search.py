@@ -135,6 +135,12 @@ def _search_openlibrary(
         auth = doc.get("author_name") or []
         pubnames = doc.get("publisher") or []
         year = doc.get("first_publish_year")
+        publish_years = doc.get("publish_year")
+        if isinstance(publish_years, list) and publish_years:
+            try:
+                year = max(int(y) for y in publish_years if y is not None)
+            except (TypeError, ValueError):
+                pass
         pubdate = str(year) if year else ""
         isbns = doc.get("isbn") or []
         isbn_norm = ""

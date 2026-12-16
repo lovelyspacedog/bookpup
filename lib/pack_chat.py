@@ -346,6 +346,16 @@ def append_message(
         return mid
 
 
+def enrich_row(row: dict[str, Any], viewer: str, *, is_admin: bool = False) -> dict[str, Any]:
+    from . import pack_chat_enrich
+
+    who = str(viewer or "").strip()
+    _ensure_loaded()
+    with _lock:
+        parent_cache = {int(m["id"]): m for m in _messages}
+        return pack_chat_enrich.enrich_message(_row_out(row), who, parent_cache)
+
+
 def toggle_reaction(message_id: int, actor: str, emoji: str) -> dict[str, Any]:
     who = str(actor or "").strip()
     key = str(emoji or "").strip().lower()

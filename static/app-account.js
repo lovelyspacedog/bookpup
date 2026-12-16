@@ -860,7 +860,37 @@
     });
   }
 
+  function resetAccountsAdminUi() {
+    if (BP.state.sessionAdmin) return;
+    const ids = [
+      "admin-bug-inbox-list",
+      "admin-feature-inbox-list",
+      "admin-fetch-fail-inbox-list",
+      "admin-digest-list",
+    ];
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = "";
+    });
+    const msgs = [
+      ["admin-bug-inbox-msg", "Sign in as an admin to load the bug inbox."],
+      ["admin-feature-inbox-msg", "Sign in as an admin to load the feature inbox."],
+      ["admin-fetch-fail-inbox-msg", "Sign in as an admin to load fetch failures."],
+      ["admin-digest-summary", ""],
+    ];
+    msgs.forEach(([id, text]) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.textContent = text;
+        el.className = "bp-msg muted";
+      }
+    });
+    const rosterBody = document.querySelector("#accounts-table tbody");
+    if (rosterBody) rosterBody.innerHTML = "";
+  }
+
   // exports
+  BP.resetAccountsAdminUi = resetAccountsAdminUi;
   BP.loadAccountTab = loadAccountTab;
   BP.loadAccountsTab = loadAccountsTab;
   BP.loadAdminDigest = loadAdminDigest;

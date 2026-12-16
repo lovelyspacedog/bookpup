@@ -434,11 +434,16 @@
       const mid = react.getAttribute("data-pack-react");
       const emoji = react.getAttribute("data-emoji");
       try {
-        await BP.api("/api/pack/chat/" + encodeURIComponent(mid) + "/reactions", {
+        const data = await BP.api("/api/pack/chat/" + encodeURIComponent(mid) + "/reactions", {
           method: "POST",
           body: JSON.stringify({ emoji }),
         });
-        await BP.pollPackChat(true);
+        if (data?.message) {
+          BP.state.packChatById[Number(data.message.id)] = data.message;
+          BP.renderPackMessageRowV2?.(data.message);
+        } else {
+          await BP.pollPackChat(true);
+        }
       } catch (err) {
         BP.showAppToast?.("Pack chat", err.message, "err");
       }
@@ -453,7 +458,7 @@
           method: "POST",
           body: JSON.stringify({ mode }),
         });
-        await BP.pollPackChat(true);
+        await BP.reloadPackChatEnrichment?.();
         BP.showAppToast?.("Pack chat", "Kennel invite accepted", "ok");
       } catch (err) {
         BP.showAppToast?.("Pack chat", err.message, "err");

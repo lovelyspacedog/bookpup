@@ -2,6 +2,11 @@
   "use strict";
 
   const COMPLETE_KEY = "bookpupWalkTrailComplete";
+
+  function completeStorageKey() {
+    const u = String(BP.state.sessionUsername || "").trim().toLowerCase();
+    return u ? COMPLETE_KEY + ":" + u : COMPLETE_KEY;
+  }
   const ACTIVE_JOB = "walk-trail-practice";
 
   let active = false;
@@ -61,30 +66,50 @@
   const spotEl = () => document.getElementById("walk-trail-spot");
 
   function isComplete() {
+    if (BP.state.sessionWalkTrailComplete) return true;
     try {
-      return localStorage.getItem(COMPLETE_KEY) === "1";
+      return localStorage.getItem(completeStorageKey()) === "1";
     } catch {
       return false;
     }
   }
 
-  function markComplete() {
+  async function markComplete() {
+    const key = completeStorageKey();
     try {
-      localStorage.setItem(COMPLETE_KEY, "1");
+      localStorage.setItem(key, "1");
     } catch {
       /* ignore */
     }
-    void BP.api("/api/walk-trail/complete", {}).catch(() => {});
+    try {
+      await BP.api("/api/walk-trail/complete", { method: "POST", body: "{}" });
+      BP.state.sessionWalkTrailComplete = true;
+    } catch (err) {
+      BP.showAppToast?.(
+        "Walk the Trail",
+        err.message || "Could not save completion on the server",
+        "err"
+      );
+    }
     BP.clearWalkTrailSniffResults?.();
     BP.syncWalkTrailEntry?.();
   }
 
   function syncCompleteFromSession() {
-    if (!BP.state.sessionWalkTrailComplete) return;
-    try {
-      if (localStorage.getItem(COMPLETE_KEY) !== "1") {
-        localStorage.setItem(COMPLETE_KEY, "1");
+    const key = completeStorageKey();
+    if (BP.state.sessionWalkTrailComplete) {
+      try {
+        if (localStorage.getItem(key) !== "1") {
+          localStorage.setItem(key, "1");
+        }
+      } catch {
+        /* ignore */
       }
+      BP.syncWalkTrailEntry?.();
+      return;
+    }
+    try {
+      localStorage.removeItem(key);
     } catch {
       /* ignore */
     }
@@ -93,7 +118,7 @@
 
   function resetComplete() {
     try {
-      localStorage.removeItem(COMPLETE_KEY);
+      localStorage.removeItem(completeStorageKey());
     } catch {
       /* ignore */
     }
@@ -997,7 +1022,11 @@
     if (!tutorialItemId) return;
     const items = (typeof BP.getLibraryItems === "function" ? BP.getLibraryItems() : []) || [];
     const item = items.find((it) => it.id === tutorialItemId);
-    if (item && (await BP.confirmToss(item.title || "practice book", { light: true }))) {
+    if (!item) return;
+    const registered =
+      typeof BP.isRegisteredItem === "function" ? BP.isRegisteredItem(item) : item.state === "registered";
+    if (registered) return;
+    if (await BP.confirmToss(item.title || "practice book", { light: true })) {
       await BP.tossLibraryItem(item.id);
       void BP.loadLibrary?.();
     }
@@ -1011,7 +1040,7 @@
       await handleCleanupStep();
     }
     if (st.advance === "finish") {
-      markComplete();
+      await markComplete();
       teardownWalk(true);
       BP.openGuidePage?.(0);
       return;

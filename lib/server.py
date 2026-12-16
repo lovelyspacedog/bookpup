@@ -156,8 +156,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json(403, {"error": f"Missing {CSRF_HEADER} header; reload the page"})
         return False
 
-    def read_json(self, length: int) -> dict:
-        if length > 256 * 1024:
+    def read_json(self, length: int, *, max_bytes: int = 256 * 1024) -> dict:
+        if length > max_bytes:
             raise ValueError("Request too large")
         raw = self.rfile.read(length) if length else b"{}"
         if not raw:
@@ -330,7 +330,8 @@ class Handler(BaseHTTPRequestHandler):
         self.dispatch(lambda: self._route_post(path, length))
 
     def _route_post(self, path: str, length: int) -> None:
-        body = self.read_json(length)
+        json_cap = 4_000_000 if path == "/api/search/workspace/draft" else 256 * 1024
+        body = self.read_json(length, max_bytes=json_cap)
         for mod in (
             irc_routes,
             pack_chat_routes,

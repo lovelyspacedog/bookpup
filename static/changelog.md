@@ -1,5 +1,16 @@
 # BookPup changelog
 
+## 1.8.46
+
+- **Fix — Ops:** deploy no longer kills **llama-server**; restarts sample AI in the background when `ai_enabled`.
+- **Fix — AI:** `guide_ask_ready` / sample model require a live llama process (not just files on disk).
+- **Fix — Kennel:** **More** action menu flips above the button when near the bottom of the screen.
+- **Fix — IRC:** feed polling backs off on errors (fewer 502 storms).
+
+## 1.8.45
+
+- **Fix — QA:** Login **About** dialog; per-user **Walk the Trail** completion synced to server; **Enable Bark** off on Every ebook net; admin UI clears on non-admin login; Kennel refreshes after tag/edit; large sniff bookmarks; OPDS UTF-8 title; reader bookmark cancel; pack reactions/invites update in place; Open Library publish year prefers edition years.
+
 ## 1.8.44
 
 - **Dig:** Refresh **Popular on the trail** bundled list (`updated` 2026-12-09, NYT Combined Print & E-Book Fiction week of 13 Dec 2026).

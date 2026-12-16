@@ -86,7 +86,7 @@ def route_opds_get(handler: RequestHandler, path: str) -> None:
     ctype = "application/atom+xml;profile=opds-catalog"
     if feed_kind == "acquisition":
         ctype += ";kind=acquisition"
-    handler.send_header("Content-Type", ctype)
+    handler.send_header("Content-Type", ctype + ";charset=utf-8")
     handler.send_header("Content-Length", str(len(body)))
     handler.send_header("Cache-Control", "no-cache")
     handler.end_headers()

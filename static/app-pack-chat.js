@@ -423,6 +423,24 @@
     syncPackBadge();
   }
 
+  async function reloadPackChatEnrichment() {
+    try {
+      const data = await BP.api(
+        "/api/pack/chat?after=0&del_after=" + encodeURIComponent(BP.state.packChatDelAfter || 0)
+      );
+      (data.messages || []).forEach((msg) => {
+        BP.state.packChatById[Number(msg.id)] = msg;
+        if (Number(msg.id) > BP.state.packChatAfterId) BP.state.packChatAfterId = Number(msg.id);
+      });
+      if (Number(data.latest_id) > BP.state.packChatAfterId) {
+        BP.state.packChatAfterId = Number(data.latest_id);
+      }
+      rerenderPackFeed();
+    } catch {
+      /* ignore */
+    }
+  }
+
   async function pollPackChat(force) {
     if (!BP.state.authHeader && !force) return;
     try {
@@ -613,6 +631,7 @@
   BP.stopPackChatPoll = stopPackChatPoll;
   BP.resetPackChatLocal = resetPackChatLocal;
   BP.pollPackChat = pollPackChat;
+  BP.reloadPackChatEnrichment = reloadPackChatEnrichment;
   BP.onPackChatTabActive = onPackChatTabActive;
   BP.onPackChatTabInactive = onPackChatTabInactive;
   BP.setPackChatDmMode = setDmMode;

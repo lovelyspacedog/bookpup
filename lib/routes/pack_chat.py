@@ -164,7 +164,8 @@ def handle_post(handler: RequestHandler, path: str, body: dict) -> bool:
         def react() -> None:
             emoji = str(body.get("emoji") or "")
             row = pack_chat.toggle_reaction(message_id, handler._current_user, emoji)
-            handler.send_json(200, {"ok": True, "message": row})
+            msg = pack_chat.enrich_row(row, handler._current_user, is_admin=handler._is_admin)
+            handler.send_json(200, {"ok": True, "message": msg})
 
         handler.dispatch(react)
         return True

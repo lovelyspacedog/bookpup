@@ -888,9 +888,22 @@
       )
       .join("");
     const r = anchor.getBoundingClientRect();
-    libItemMenu.style.top = Math.min(r.bottom + 6, window.innerHeight - 12) + "px";
-    libItemMenu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 220)) + "px";
     libItemMenu.classList.remove("hidden");
+    libItemMenu.style.visibility = "hidden";
+    libItemMenu.style.left = "0px";
+    libItemMenu.style.top = "0px";
+    const menuH = libItemMenu.offsetHeight || 200;
+    const menuW = libItemMenu.offsetWidth || 200;
+    const gap = 6;
+    let top = r.bottom + gap;
+    if (top + menuH > window.innerHeight - gap) {
+      top = Math.max(gap, r.top - menuH - gap);
+    }
+    const left = Math.max(gap, Math.min(r.left, window.innerWidth - menuW - gap));
+    libItemMenu.style.top = top + "px";
+    libItemMenu.style.left = left + "px";
+    libItemMenu.style.visibility = "";
+    libItemMenu.querySelector("[data-lib-act]")?.scrollIntoView?.({ block: "nearest" });
     libItemMenuFor = item.id;
     anchor.setAttribute("aria-expanded", "true");
     libItemMenu.querySelectorAll("[data-lib-act]").forEach((btn) => {
@@ -1435,6 +1448,22 @@
     tryFocusPendingLibraryItem();
   }
 
+  function applyLibrarySnapshot(lib) {
+    if (!lib || libraryBrowseOwner) return false;
+    ownLibraryQuota = { used_bytes: lib.used_bytes, quota_bytes: lib.quota_bytes };
+    libraryUsageText = `Kennel ${BP.bytes(lib.used_bytes)} / ${BP.bytes(lib.quota_bytes)}`;
+    updateLibraryQuota(lib);
+    libraryItemsCache = lib.items || [];
+    libraryShelvesCache = Array.isArray(lib.shelves) ? lib.shelves : [];
+    syncShelfSelect();
+    if (Array.isArray(lib.readable_formats) && lib.readable_formats.length) {
+      libraryReadableFormats = new Set(lib.readable_formats);
+    }
+    updateLibraryBadge();
+    renderLibrary();
+    return true;
+  }
+
   async function openLibraryReader(item) {
     try {
       if (BP.offlineBooks && (BP.state.offlineOnly || !navigator.onLine)) {
@@ -1962,7 +1991,7 @@
           registerMode === "edit"
             ? "/api/library/" + encodeURIComponent(itemId) + "/metadata"
             : "/api/library/" + encodeURIComponent(itemId) + "/register";
-        await BP.api(path, {
+        const data = await BP.api(path, {
           method: "POST",
           body: JSON.stringify(body),
         });
@@ -1970,7 +1999,13 @@
         closeRegisterModal();
         document.body.classList.remove("bp-reader-open");
         BP.walkTrailOnRegisterSaved?.(itemId);
-        loadLibrary();
+        if (!applyLibrarySnapshot(data.library)) {
+          try {
+            await loadLibrary();
+          } catch (loadErr) {
+            BP.showAppToast?.("Kennel", loadErr.message || "Saved, but could not refresh list", "err");
+          }
+        }
       } catch (err) {
         if (registerMsg) {
           registerMsg.textContent = err.message || "Tag failed";

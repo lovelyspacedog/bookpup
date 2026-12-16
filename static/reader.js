@@ -727,7 +727,9 @@
     if (!activeItemId) return;
     const loc = currentLocationSnapshot();
     if (!loc) return;
-    const label = window.prompt("Bookmark label", "Here") || "Bookmark";
+    const rawLabel = window.prompt("Bookmark label", "Here");
+    if (rawLabel === null) return;
+    const label = String(rawLabel).trim() || "Bookmark";
     const res = await fetch("/api/library/" + encodeURIComponent(activeItemId) + "/bookmarks", {
       method: "POST",
       headers: { ...authHeaders(authHeader), "Content-Type": "application/json" },

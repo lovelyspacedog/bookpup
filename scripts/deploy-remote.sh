@@ -112,8 +112,6 @@ if pgrep -f "\$BK_PY" >/dev/null 2>&1; then
   rm -f "\$HOME/.config/bookpup/bookpup.pid"
   sleep 1
 fi
-pkill -f 'llama-runtime/llama-server' 2>/dev/null || true
-rm -f "\$HOME/.config/bookpup/llama.pid"
 if [[ ! -x "\$HOME/calibre-bundle/ebook-convert" ]] && [[ -x "\$APP_DIR/scripts/install_calibre.sh" ]]; then
   echo "Installing Calibre to ~/calibre (one-time, may take a few minutes)..." >&2
   if ! bash "\$APP_DIR/scripts/install_calibre.sh"; then
@@ -121,6 +119,9 @@ if [[ ! -x "\$HOME/calibre-bundle/ebook-convert" ]] && [[ -x "\$APP_DIR/scripts/
   fi
 fi
 "\$CRON_START"
+if cd "\$APP_DIR" && python3 -c "from lib.core import load_config; import sys; sys.exit(0 if load_config().get('ai_enabled') else 1)" 2>/dev/null; then
+  (cd "\$APP_DIR" && nohup python3 -c "from lib.llama_local import ensure_server; ensure_server()" >>"\$HOME/.config/bookpup/llama.log" 2>&1 &) || true
+fi
 REMOTE
 
 echo "Deployed BookPup to $HOST (127.0.0.1:18478 loopback)."

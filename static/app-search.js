@@ -132,9 +132,14 @@
         updateDraftMeta(data.draft.query, data.draft.channel, data.draft.result_count);
       }
     } catch (err) {
+      const msg = err.message || "Could not sync draft";
       if (savedSearchMsg) {
-        savedSearchMsg.textContent = err.message || "Could not sync draft";
+        savedSearchMsg.textContent = msg;
         savedSearchMsg.className = "bp-msg err";
+      }
+      if (searchMsg && resultRows.length > 0) {
+        searchMsg.textContent = msg;
+        searchMsg.className = "bp-msg err";
       }
     }
   }
@@ -1785,7 +1790,11 @@
         query: queryEl.value.trim(),
         channel: channelEl.value,
       };
-      if (!body.query) return;
+      if (!body.query) {
+        searchMsg.textContent = "Enter a title, author, or keywords to sniff.";
+        searchMsg.className = "bp-msg err";
+        return;
+      }
       BP.rememberSearchQuery(body.query);
       localStorage.setItem(SEARCH_CHANNEL_KEY, body.channel);
       const data = await BP.api("/api/search", { method: "POST", body: JSON.stringify(body) });

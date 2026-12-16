@@ -233,7 +233,11 @@ window.BookPup = window.BookPup || {};
     BP.clearSniffQueryInput();
     BP.loadAccountTab();
     void BP.copilot?.refresh?.();
-    if (BP.state.sessionAdmin) BP.loadAccountsTab();
+    if (BP.state.sessionAdmin) {
+      void BP.loadAccountsTab?.();
+    } else {
+      BP.resetAccountsAdminUi?.();
+    }
     BP.loadIrcFeedFloor();
     if (!BP.state.ircPollTimer) BP.startIrcPoll();
     BP.pollIrcFeed(true);
@@ -267,6 +271,16 @@ window.BookPup = window.BookPup || {};
     BP.state.authHeader = "Bearer " + data.token;
     BP.state.sessionAdmin = !!data.admin;
     BP.state.sessionUsername = data.username || username;
+    BP.state.sessionWalkTrailComplete = false;
+    const accountsTab = document.getElementById("accounts-tab");
+    const adminBlock = document.getElementById("accounts-admin-block");
+    if (accountsTab) {
+      accountsTab.classList.remove("hidden");
+      accountsTab.textContent = BP.state.sessionAdmin ? "Pack roster" : "Your tag";
+    }
+    syncTabMoreAccountsLabel();
+    if (adminBlock) adminBlock.classList.toggle("hidden", !BP.state.sessionAdmin);
+    BP.resetAccountsAdminUi?.();
     BP.state.ircEvents = [];
     BP.state.ircAfterId = 0;
     const ircFeed = document.getElementById("irc-feed");
@@ -565,6 +579,18 @@ window.BookPup = window.BookPup || {};
   }
 
   bindTabMoreMenu();
+
+  if (typeof window.matchMedia === "function") {
+    const desktopMq = window.matchMedia("(min-width: 900px)");
+    const closeMoreOnDesktop = () => {
+      if (desktopMq.matches) closeTabMoreMenu();
+    };
+    if (typeof desktopMq.addEventListener === "function") {
+      desktopMq.addEventListener("change", closeMoreOnDesktop);
+    } else if (typeof desktopMq.addListener === "function") {
+      desktopMq.addListener(closeMoreOnDesktop);
+    }
+  }
 
   function activateTab(btn) {
     if (!btn || !btn.dataset.tab) return;

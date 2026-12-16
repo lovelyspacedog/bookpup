@@ -108,6 +108,15 @@
     const sel = document.getElementById("channel");
     const input = document.getElementById("irc-chat-input");
     const send = document.getElementById("irc-chat-send");
+    const all = !!(sel && sel.value === "all");
+    if (ircBarkEnable) {
+      if (all && ircBarkEnable.checked) {
+        ircBarkEnable.checked = false;
+        localStorage.setItem(IRC_BARK_ENABLE_KEY, "0");
+      }
+      ircBarkEnable.disabled = all;
+      ircBarkEnable.title = all ? "Bark is disabled on Every ebook net" : "";
+    }
     const barkOn = ircBarkAllowed();
     if (ircCompose) {
       ircCompose.classList.toggle("hidden", !barkOn);
@@ -115,7 +124,6 @@
     if (!barkOn) {
       return;
     }
-    const all = sel && sel.value === "all";
     const disabled = !!all;
     if (input) {
       input.disabled = disabled;
@@ -398,8 +406,10 @@
         ircFeedEl.scrollTop = ircFeedEl.scrollHeight;
       }
       syncIrcPanelVisibility();
+      BP.state.ircPollDelayMs = 1200;
     } catch {
-      /* ignore between polls */
+      const prev = BP.state.ircPollDelayMs || 1200;
+      BP.state.ircPollDelayMs = Math.min(Math.round(prev * 1.5), 12000);
     }
   }
 
@@ -456,15 +466,27 @@
     }
   });
 
+  function scheduleIrcPollTick() {
+    const delay = BP.state.ircPollDelayMs || 1200;
+    BP.state.ircPollTimer = window.setTimeout(() => {
+      BP.state.ircPollTimer = null;
+      if (!BP.state.authHeader) return;
+      void pollIrcFeed(false).finally(() => {
+        if (BP.state.authHeader) scheduleIrcPollTick();
+      });
+    }, delay);
+  }
+
   function startIrcPoll() {
     if (BP.state.ircPollTimer) return;
-    pollIrcFeed(true);
-    BP.state.ircPollTimer = setInterval(pollIrcFeed, 1200);
+    BP.state.ircPollDelayMs = 1200;
+    void pollIrcFeed(true);
+    scheduleIrcPollTick();
   }
 
   function stopIrcPoll() {
     if (BP.state.ircPollTimer) {
-      clearInterval(BP.state.ircPollTimer);
+      clearTimeout(BP.state.ircPollTimer);
       BP.state.ircPollTimer = null;
     }
   }
