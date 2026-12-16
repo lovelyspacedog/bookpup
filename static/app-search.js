@@ -655,16 +655,17 @@
       return;
     }
     try {
-      await pushDraftPatch({
+      const bookmarkBody = {
+        name,
         query: document.getElementById("query")?.value?.trim() || "",
         channel: document.getElementById("channel")?.value || "",
         filter: filterInput?.value || "",
         results: resultRows,
         job_id: BP.state.activeSearchJob || undefined,
-      });
+      };
       const data = await BP.api("/api/search/saved", {
         method: "POST",
-        body: JSON.stringify({ name }),
+        body: JSON.stringify(bookmarkBody),
       });
       if (savedSearchName) savedSearchName.value = "";
       renderSavedSearchList(data.workspace?.saved);

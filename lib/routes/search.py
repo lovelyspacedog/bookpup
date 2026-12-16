@@ -24,6 +24,12 @@ def handle_post(handler: RequestHandler, path: str, body: dict) -> bool:
         handler.send_json(200, {"ok": True, "draft": draft})
         return True
     if path == "/api/search/saved":
+        draft_patch = {}
+        for key in ("query", "channel", "filter", "results", "job_id"):
+            if key in body:
+                draft_patch[key] = body[key]
+        if draft_patch:
+            search_workspace.update_draft(draft_patch)
         out = search_workspace.save_draft_as(str(body.get("name") or ""))
         handler.send_json(201, out)
         return True

@@ -28,3 +28,10 @@ fi
 
 nohup python3 "$APP_DIR/bookpup.py" >>"$LOG" 2>&1 &
 echo $! >"$PIDFILE"
+
+if python3 -c "import sys; sys.path.insert(0, '$APP_DIR'); from lib.core import load_config; sys.exit(0 if load_config().get('ai_enabled') else 1)" 2>/dev/null; then
+  (
+    cd "$APP_DIR"
+    nohup python3 -c "from lib.llama_local import ensure_server; ensure_server()" >>"$CONFIG_DIR/llama.log" 2>&1 &
+  ) || true
+fi

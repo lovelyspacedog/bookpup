@@ -1,5 +1,11 @@
 # BookPup changelog
 
+## 1.8.47
+
+- **Fix — Walk the Trail:** if the practice fetch finishes before the **Fetch your row** coach step, the tour advances instead of stalling on a **Done** row.
+- **Fix — Sniff:** bookmarking sends open results in one request (no separate draft sync required for large lists).
+- **Fix — Ops:** `start` brings up **llama-server** when `ai_enabled` (sample Study / Ask the guide).
+
 ## 1.8.46
 
 - **Fix — Ops:** deploy no longer kills **llama-server**; restarts sample AI in the background when `ai_enabled`.

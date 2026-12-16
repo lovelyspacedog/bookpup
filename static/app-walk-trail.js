@@ -908,6 +908,13 @@
     if (skipBtn) {
       skipBtn.classList.toggle("hidden", st.advance !== "cleanup");
     }
+    if (st.id === "fetch" && fetchDone && !fetchError) {
+      const key = "fetch-already-done";
+      if (!autoAdvanceFired.has(key)) {
+        autoAdvanceFired.add(key);
+        setTimeout(() => void goNext(), 300);
+      }
+    }
     if (st.id === "den") {
       ensureDenPanelOpen();
       ensureDenMockVisible();
