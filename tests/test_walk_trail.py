@@ -154,6 +154,43 @@ class WalkTrailTests(unittest.TestCase):
         )
         self.assertIsNone(job)
 
+    def test_walk_trail_fetch_reused_when_already_catalogued(self) -> None:
+        _, login = self._request(
+            "POST",
+            "/api/login",
+            {"username": "book", "password": "secret"},
+        )
+        token = login["token"]
+        headers = {"Authorization": f"Bearer {token}", "X-Bookpup": "1"}
+        code, body = self._request(
+            "POST",
+            "/api/walk-trail/fetch",
+            {"query": "Once", "title": "Once.mobi"},
+            headers=headers,
+        )
+        self.assertEqual(code, 200)
+        item_id = body["library_item_id"]
+        import lib.user_paths as user_paths
+
+        user_paths.set_user("book")
+        library.register_item(
+            item_id,
+            {
+                "title": "Once",
+                "authors": "Tour",
+                "tags": "practice",
+            },
+        )
+        code, again = self._request(
+            "POST",
+            "/api/walk-trail/fetch",
+            {"query": "Retour", "title": "Retour.mobi"},
+            headers=headers,
+        )
+        self.assertEqual(code, 200)
+        self.assertTrue(again.get("reused_catalogued"))
+        self.assertEqual(again.get("library_item_id"), item_id)
+
     def test_walk_trail_complete_records_account(self) -> None:
         _, login = self._request(
             "POST",

@@ -159,10 +159,11 @@ def complete_tutorial_fetch(owner: str, query: str, title: str | None = None) ->
         item = _find_existing_tutorial_item(display_title)
     if not item:
         raise RuntimeError("Could not stash tutorial book")
+    reused_catalogued = bool(item.get("id")) and library.is_registered(item)
     if item.get("id"):
         job["library_item_id"] = item["id"]
         jobs.save_job(job)
-    return {
+    out = {
         "ok": True,
         "job_id": job_id,
         "staging_id": staging_id,
@@ -170,3 +171,6 @@ def complete_tutorial_fetch(owner: str, query: str, title: str | None = None) ->
         "title": item.get("title") or display_title,
         "item": item,
     }
+    if reused_catalogued:
+        out["reused_catalogued"] = True
+    return out

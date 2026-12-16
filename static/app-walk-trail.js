@@ -915,6 +915,13 @@
         setTimeout(() => void goNext(), 300);
       }
     }
+    if (st.id === "tag" && BP.state.walkTrailTagged) {
+      const key = "tag-already-saved";
+      if (!autoAdvanceFired.has(key)) {
+        autoAdvanceFired.add(key);
+        setTimeout(() => void goNext(), 300);
+      }
+    }
     if (st.id === "den") {
       ensureDenPanelOpen();
       ensureDenMockVisible();
@@ -1227,10 +1234,18 @@
         body: JSON.stringify({ query: tutorialQuery, title: tutorialTitle }),
       });
       tutorialItemId = data.library_item_id || data.item?.id || "";
+      if (data.reused_catalogued) {
+        BP.state.walkTrailTagged = true;
+        BP.state.walkTrailExpectTag = false;
+      }
       const jobId = data.job_id || data.staging_id || "";
       if (jobId && BP.persistNotifiedDoneJob) BP.persistNotifiedDoneJob(jobId);
       if (tr && BP.setFetchRowState) BP.setFetchRowState(tr, "done");
-      if (searchMsg) searchMsg.textContent = "Practice fetch complete — see Fresh catches.";
+      if (searchMsg) {
+        searchMsg.textContent = data.reused_catalogued
+          ? "Practice book is already on your shelf — keep tagging on the tour or tap Next."
+          : "Practice fetch complete — see Fresh catches.";
+      }
       BP.markUxFetchComplete?.();
       fetchDone = true;
       void BP.loadLibrary?.();

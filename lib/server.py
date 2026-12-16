@@ -330,7 +330,11 @@ class Handler(BaseHTTPRequestHandler):
         self.dispatch(lambda: self._route_post(path, length))
 
     def _route_post(self, path: str, length: int) -> None:
-        json_cap = 4_000_000 if path == "/api/search/workspace/draft" else 256 * 1024
+        json_cap = (
+            4_000_000
+            if path in ("/api/search/workspace/draft", "/api/search/saved")
+            else 256 * 1024
+        )
         body = self.read_json(length, max_bytes=json_cap)
         for mod in (
             irc_routes,

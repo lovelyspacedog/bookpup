@@ -1,5 +1,10 @@
 # BookPup changelog
 
+## 1.8.48
+
+- **Fix — Walk the Trail:** when the practice MOBI is already catalogued (same tutorial file as Moby Dick), the tour marks tag done and advances instead of stalling on Fresh catches.
+- **Fix — Sniff:** large bookmarks accept the same 4 MB JSON body limit as workspace drafts on `POST /api/search/saved`.
+
 ## 1.8.47
 
 - **Fix — Walk the Trail:** if the practice fetch finishes before the **Fetch your row** coach step, the tour advances instead of stalling on a **Done** row.
