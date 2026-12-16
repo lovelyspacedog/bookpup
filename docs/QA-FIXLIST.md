@@ -1,38 +1,45 @@
 # BookPup QA fix list (2026-12-15 manual run)
 
-Source: manual QA on https://bookpup.tonypup.box.ca v1.8.44 (`bookpup-test-status.txt`).
+Source: manual QA on https://bookpup.tonypup.box.ca (`bookpup-test-status3.txt`).
 
-**Legend:** `[x]` done · `[ ]` todo / verify
+**Legend:** `[x]` shipped · `[ ]` verify on prod · `[!]` still open
 
 ---
 
-## P0 — Product bugs (v1.8.45)
+## P0 — Product bugs
 
-- [x] **READ-4** — Cancel bookmark label prompt must not save
-- [x] **NAV-6** — About dialog visible from login screen
-- [x] **GUIDE-3** — Walk the Trail completion per-user + persist POST
-- [x] **SNIFF-5** — Disable **Enable Bark** on Every ebook net
-- [x] **ADM-13** — Reset admin shell on login as non-admin
-- [x] **INT-1** — OPDS `charset=utf-8`
-- [x] **FC-5 / CAT-6** — Kennel list refresh after tag/edit
-- [x] **SNIFF-9** — Large workspace draft limit + UI error
-- [x] **PACK-4 / PACK-6** — Invite + reactions without reload
+| ID | Status | Notes |
+| --- | --- | --- |
+| READ-4 | [x] | 1.8.45 — cancel bookmark prompt |
+| NAV-6 | [x] | 1.8.45 — About outside app shell |
+| GUIDE-3 | [ ] | 1.8.48 — `reused_catalogued` + auto-advance tag when practice MOBI already catalogued (Moby Dick). **Retest** after 1.8.48 |
+| SNIFF-5 | [x] | 1.8.46 retest PASS |
+| ADM-13 | [x] | 1.8.46 retest PASS |
+| INT-1 | [x] | 1.8.46 retest PASS |
+| FC-5 / CAT-6 | [x] | 1.8.46 retest PASS |
+| SNIFF-9 | [ ] | 1.8.48 — 4MB `read_json` on **`POST /api/search/saved`** (was draft-only in 1.8.47). **Retest** 1000-row bookmark |
+| PACK-4 / PACK-6 | [x] | 1.8.45 (invite/reactions); PACK-4 active badge after reload noted in 1.8.44 only |
 
 ## P1 — Correctness / UX
 
-- [x] **FC-3** — Open Library `publish_year` when present
-- [x] **Walk Trail** — Skip toss when practice book catalogued
-- [x] **SNIFF-1** — Empty sniff validation
-- [x] **NAV-3** — Close **More** menu on desktop viewport
-- [x] **Menus** — Library **More** menu flips above anchor (v1.8.46)
-- [x] **GUIDE-6** — `guide_ask_ready` only when llama/Ollama/key actually up (v1.8.46)
+| ID | Status | Notes |
+| --- | --- | --- |
+| FC-3 | [!] | Persuasion **Published 1789** from OL pick — `publish_year` fix did not help this title |
+| SNIFF-1 | [!] | Whitespace-only sniff still runs (partial) |
+| GUIDE-5, SNIFF-13, FC-4, READ-5 | [ ] | **AI** — llama-server down → HTTP 404 HTML / API 502. Ops: `ensure_server` on deploy + `start`; **retest when health/maintenance clears and sample model responds** |
 
-## P0 — Operations (Expedition)
+## Operations (Expedition)
 
-- [x] **AI** — Stop killing llama on deploy; background `ensure_server` when `ai_enabled` (v1.8.46). Llama woken on Expedition 2026-12-16.
-- [x] **502** — IRC feed poll exponential backoff (v1.8.46)
+- [x] Deploy no longer kills `llama-server` (1.8.46)
+- [x] Background `ensure_server` when `ai_enabled` (deploy-remote + `start`)
+- [ ] Confirm `GET /api/study/settings` → `guide_ask_ready: true` after deploy (manual SSH if llama exited again)
 
-## Re-test checklist (live v1.8.46)
+## Quick retest (live **1.8.48**)
 
-- [ ] NAV-6, GUIDE-3 (login + Pack digest), SNIFF-5, READ-4, FC-5/CAT-6, SNIFF-9 (1000 rows), INT-1, ADM-13
-- [ ] GUIDE-5, SNIFF-13, FC-4, READ-5 with sample model after deploy
+1. **GUIDE-3** — `testuser` with existing **Moby Dick.mobi**: Walk the Trail → fetch step should reuse catalogued book, skip Fresh catches, advance **Tag** → complete → logout/login → **Walk the Trail again**.
+2. **SNIFF-9** — 1000-row pride search → Bookmark → one `POST /api/search/saved` → 200.
+3. **AI** — Ask the guide, Sharpen, Suggest tags, Study summarize with **Server sample model** (all 200, no 404 HTML).
+
+## Test data on `testuser` (from last retest)
+
+Persuasion + Moby Dick.mobi catalogued; Ginny Stevens untagged in Fresh catches; bookmark **QA persuasion C**; Walk the Trail **not finished**.
